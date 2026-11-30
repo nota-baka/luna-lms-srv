@@ -92,12 +92,16 @@ func (w *AuthWrapper) Login(g *gin.Context) {
 		return
 	}
 	g.SetCookie("totp_attempt_id", totpAttempt.Id, int(time.Until(totpAttempt.ExpiresAt)), "/", "", !w.debugMode, true)
-	g.Status(http.StatusOK)
+	g.Status(http.StatusNoContent)
 }
 
 func (w *AuthWrapper) Logout(g *gin.Context) {
-	// TODO: implement me
-	panic("implement me")
+	deviceId, _ := g.Cookie("device_id")
+	err := w.dbw.Devices().RemoveById(g.Request.Context(), deviceId)
+	if err != nil {
+		g.AbortWithError(http.StatusBadRequest, err)
+	}
+	g.Status(http.StatusNoContent)
 }
 
 func (w *AuthWrapper) LoginWithTOTP(g *gin.Context) {
