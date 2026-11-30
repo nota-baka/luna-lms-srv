@@ -2,8 +2,8 @@ package apiv1
 
 import (
 	"encoding/base64"
-	"log"
 	"net/http"
+	"time"
 
 	"Luna.LMS/server/cryptohelpers"
 	"Luna.LMS/server/db"
@@ -11,7 +11,8 @@ import (
 )
 
 type MiddlewareWrapper struct {
-	dbw db.DB
+	dbw       db.DB
+	debugMode bool
 }
 
 func (w *MiddlewareWrapper) Authenticator() gin.HandlerFunc {
@@ -33,15 +34,37 @@ func (w *MiddlewareWrapper) Authenticator() gin.HandlerFunc {
 		}
 		tokenBytes, err := base64.StdEncoding.DecodeString(token)
 		if err != nil {
-			log.Println(token)
 			g.AbortWithStatus(http.StatusBadRequest)
 			return
 		}
-		// TODO: Check expiry and make rotation
 		if !cryptohelpers.VerifyToken(tokenBytes, device.TokenHash) {
 			g.AbortWithStatus(http.StatusUnauthorized)
 		}
-		// TODO: attach role and account id
+		if device.TokenExpiresAt.Before(time.Now()) {
+			newToken, err := cryptohelpers.GenerateToken()
+			if err != nil {
+				g.AbortWithError(http.StatusInternalServerError, err)
+				return
+			}
+			newTokenHash := cryptohelpers.HashToken(newToken)
+			cur := time.Now()
+			device.LastOnlineAt = cur
+			device.TokenHash = newTokenHash
+			device.TokenExpiresAt = cur.Add(time.Minute * 10)
+			if err := w.dbw.Devices().Modify(g.Request.Context(), device); err != nil {
+				g.AbortWithError(http.StatusInternalServerError, err)
+				return
+			}
+			g.SetCookie("token", base64.StdEncoding.EncodeToString(newToken), 60*5, "/", "", !w.debugMode, true)
+		}
+		account, err := w.dbw.Accounts().GetByDeviceId(g.Request.Context(), device.Id)
+		if err != nil {
+			g.AbortWithError(http.StatusInternalServerError, err)
+			return
+		}
+		g.Set("account_id", account.Id)
+		g.Set("account_role", account.Role)
+
 		g.Next()
 	}
 }

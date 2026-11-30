@@ -39,5 +39,5 @@ func NewAPIv1Wrapper(dbw db.DB, serverMode config.ServerMode) (*APIv1Wrapper, er
 		dbw:            dbw,
 		srvWrapper:     &SrvWrapper{dbw: dbw, debugMode: debugMode},
 		authWrapper:    &AuthWrapper{dbw: dbw, debugMode: debugMode},
-		midwareWrapper: &MiddlewareWrapper{dbw: dbw}}, nil
+		midwareWrapper: &MiddlewareWrapper{dbw: dbw, debugMode: debugMode}}, nil
 }
