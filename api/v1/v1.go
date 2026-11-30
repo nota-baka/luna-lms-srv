@@ -9,9 +9,10 @@ import (
 )
 
 type APIv1Wrapper struct {
-	dbw         db.DB
-	srvWrapper  *SrvWrapper
-	authWrapper *AuthWrapper
+	dbw            db.DB
+	srvWrapper     *SrvWrapper
+	authWrapper    *AuthWrapper
+	midwareWrapper *MiddlewareWrapper
 }
 
 func (w *APIv1Wrapper) Srv() api.Srv {
@@ -20,6 +21,10 @@ func (w *APIv1Wrapper) Srv() api.Srv {
 
 func (w *APIv1Wrapper) Auth() api.Auth {
 	return w.authWrapper
+}
+
+func (w *APIv1Wrapper) Middleware() api.Middleware {
+	return w.midwareWrapper
 }
 
 // NewAPIv1Wrapper creates new APIv1 handler with provided database wrapper
@@ -31,7 +36,8 @@ func NewAPIv1Wrapper(dbw db.DB, serverMode config.ServerMode) (*APIv1Wrapper, er
 	debugMode := serverMode == config.ServerModeDebug
 
 	return &APIv1Wrapper{
-		dbw:         dbw,
-		srvWrapper:  &SrvWrapper{dbw: dbw, debugMode: debugMode},
-		authWrapper: &AuthWrapper{dbw: dbw, debugMode: debugMode}}, nil
+		dbw:            dbw,
+		srvWrapper:     &SrvWrapper{dbw: dbw, debugMode: debugMode},
+		authWrapper:    &AuthWrapper{dbw: dbw, debugMode: debugMode},
+		midwareWrapper: &MiddlewareWrapper{dbw: dbw}}, nil
 }

@@ -78,7 +78,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API) *http.Server {
 
 	// Auth API
 	g.POST("/api/v1/auth/login", apiw.Auth().Login)
-	g.POST("/api/v1/auth/logout", apiw.Auth().Logout)
+	g.POST("/api/v1/auth/logout", apiw.Middleware().Authenticator(), apiw.Auth().Logout)
 
 	s := &http.Server{
 		Addr:         fmt.Sprintf(":%d", c.Port),

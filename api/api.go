@@ -16,7 +16,12 @@ type Auth interface {
 	SetupTOTPConfirm(g *gin.Context)
 }
 
+type Middleware interface {
+	Authenticator() gin.HandlerFunc
+}
+
 type API interface {
 	Srv() Srv
 	Auth() Auth
+	Middleware() Middleware
 }
