@@ -33,8 +33,8 @@ type Devices interface {
 	Add(c context.Context, device *entities.Device) error
 	GetById(c context.Context, id string) (*entities.Device, error)
 	GetByAccountId(c context.Context, id string) ([]entities.Device, error)
-	Modify(c context.Context, device *entities.Device) error
-	RemoveById(c context.Context, ids string) error
+	Modify(c context.Context, dev *entities.Device) error
+	RemoveById(c context.Context, id string) error
 }
 
 type DB interface {
