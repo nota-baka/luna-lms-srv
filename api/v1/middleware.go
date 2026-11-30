@@ -2,6 +2,7 @@ package apiv1
 
 import (
 	"encoding/base64"
+	"log"
 	"net/http"
 
 	"Luna.LMS/server/cryptohelpers"
@@ -15,23 +16,24 @@ type MiddlewareWrapper struct {
 
 func (w *MiddlewareWrapper) Authenticator() gin.HandlerFunc {
 	return func(g *gin.Context) {
-		token, err := g.Request.Cookie("token")
+		token, err := g.Cookie("token")
 		if err != nil {
 			g.AbortWithStatus(http.StatusUnauthorized)
 			return
 		}
-		deviceId, err := g.Request.Cookie("device_id")
+		deviceId, err := g.Cookie("device_id")
 		if err != nil {
 			g.AbortWithStatus(http.StatusUnauthorized)
 			return
 		}
-		device, err := w.dbw.Devices().GetById(g.Request.Context(), deviceId.Value)
+		device, err := w.dbw.Devices().GetById(g.Request.Context(), deviceId)
 		if err != nil {
 			g.AbortWithStatus(http.StatusUnauthorized)
 			return
 		}
-		tokenBytes, err := base64.StdEncoding.DecodeString(token.Value)
+		tokenBytes, err := base64.StdEncoding.DecodeString(token)
 		if err != nil {
+			log.Println(token)
 			g.AbortWithStatus(http.StatusBadRequest)
 			return
 		}
