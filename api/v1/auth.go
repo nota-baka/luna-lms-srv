@@ -99,7 +99,7 @@ func (w *AuthWrapper) Logout(g *gin.Context) {
 	deviceId, _ := g.Cookie("device_id")
 	err := w.dbw.Devices().RemoveById(g.Request.Context(), deviceId)
 	if err != nil {
-		g.AbortWithError(http.StatusBadRequest, err)
+		g.AbortWithError(http.StatusInternalServerError, err)
 	}
 	g.SetCookie("token", "", -1, "/", "", !w.debugMode, true)
 	g.SetCookie("device_id", "", -1, "/", "", !w.debugMode, false)
