@@ -12,10 +12,9 @@ type DevicesWrapper struct {
 	db *sql.DB
 }
 
-// TODO: rename device to dev
-func (w *DevicesWrapper) Add(c context.Context, device *entities.Device) error {
+func (w *DevicesWrapper) Add(c context.Context, dev *entities.Device) error {
 	_, err := w.db.ExecContext(c, "INSERT INTO devices (id, account_id, last_online_at, session_token_hash, session_expires_at) VALUES ($1, $2, $3, $4, $5)",
-		device.Id, device.AccountId, device.LastOnlineAt, device.TokenHash, device.TokenExpiresAt)
+		dev.Id, dev.AccountId, dev.LastOnlineAt, dev.TokenHash, dev.TokenExpiresAt)
 	if err != nil {
 		return fmt.Errorf("failed to add device: %w", err)
 	}
@@ -51,9 +50,8 @@ func (w *DevicesWrapper) GetByAccountId(c context.Context, id string) ([]entitie
 	return devs, nil
 }
 
-// TODO: rename device to dev
-func (w *DevicesWrapper) Modify(c context.Context, device *entities.Device) error {
-	_, err := w.db.ExecContext(c, "UPDATE devices SET last_online_at = $2, session_token_hash = $3, session_expires_at = $4 WHERE id = $1", device.Id, device.LastOnlineAt, device.TokenHash, device.TokenExpiresAt)
+func (w *DevicesWrapper) Modify(c context.Context, dev *entities.Device) error {
+	_, err := w.db.ExecContext(c, "UPDATE devices SET last_online_at = $2, session_token_hash = $3, session_expires_at = $4 WHERE id = $1", dev.Id, dev.LastOnlineAt, dev.TokenHash, dev.TokenExpiresAt)
 	if err != nil {
 		return fmt.Errorf("failed to modify device: %w", err)
 	}

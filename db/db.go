@@ -30,7 +30,7 @@ type TOTPsAttempts interface {
 }
 
 type Devices interface {
-	Add(c context.Context, device *entities.Device) error
+	Add(c context.Context, dev *entities.Device) error
 	GetById(c context.Context, id string) (*entities.Device, error)
 	GetByAccountId(c context.Context, id string) ([]entities.Device, error)
 	Modify(c context.Context, dev *entities.Device) error
