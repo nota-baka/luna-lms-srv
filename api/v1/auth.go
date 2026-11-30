@@ -101,6 +101,8 @@ func (w *AuthWrapper) Logout(g *gin.Context) {
 	if err != nil {
 		g.AbortWithError(http.StatusBadRequest, err)
 	}
+	g.SetCookie("token", "", -1, "/", "", !w.debugMode, true)
+	g.SetCookie("device_id", "", -1, "/", "", !w.debugMode, false)
 	g.Status(http.StatusNoContent)
 }
 
