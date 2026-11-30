@@ -61,11 +61,19 @@ func (w *AuthWrapper) Login(g *gin.Context) {
 			g.AbortWithError(http.StatusInternalServerError, err)
 			return
 		}
+
+		if !w.debugMode {
+			g.SetSameSite(http.SameSiteNoneMode)
+		} else {
+			g.SetSameSite(http.SameSiteLaxMode)
+		}
+
 		// TODO: Make domain configurable
-		g.SetCookie("token", base64.StdEncoding.EncodeToString(token), 60*5, "/", "localhost", !w.debugMode, true)
-		g.SetCookie("device_id", device.Id, 60*60*30, "/", "localhost", !w.debugMode, true)
+		g.SetCookie("token", base64.StdEncoding.EncodeToString(token), 60*5, "/", "", !w.debugMode, true)
+		g.SetCookie("device_id", device.Id, 60*60*30, "/", "", !w.debugMode, false)
 		g.JSON(http.StatusOK, ResponseLogin{
 			AccountId: account.Id,
+			Email:     account.Email,
 			Name:      account.Name,
 			Role:      account.Role,
 		})
@@ -82,7 +90,7 @@ func (w *AuthWrapper) Login(g *gin.Context) {
 		g.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
-	g.SetCookie("totp_attempt_id", totpAttempt.Id, int(time.Until(totpAttempt.ExpiresAt)), "/", "localhost", !w.debugMode, true)
+	g.SetCookie("totp_attempt_id", totpAttempt.Id, int(time.Until(totpAttempt.ExpiresAt)), "/", "", !w.debugMode, true)
 	g.Status(http.StatusOK)
 }
 
