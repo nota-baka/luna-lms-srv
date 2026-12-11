@@ -150,3 +150,80 @@ student
 ## Notifications
 
 ## Administration
+
+# Annex
+
+- Question Task JSON Object (QTJO)
+
+```
+{
+    "type": string, // See QTJO types
+    "seq": array[
+        {
+            "type": string, // See QTJO sequence element types
+            "content": string
+        }
+    ],
+    "answer": object // See QTJO answer content
+}
+```
+
+- QTJO types
+
+```
+1. inform
+    A simple markdown text with images, non-interactive
+
+2. qa_single
+    Questions with predefined answers and a single possible selection
+
+3. qa_multi
+    Questions with predefined ansewrs and multiple possible selections
+
+4. qa_write
+    Questions with freewrite markdown answers
+
+5. qa_file
+    Questions with file(s) submissions as an answer
+```
+
+- QTJO sequence element types
+
+```
+1. markdown
+    Markdown text (tables are supported as well)
+2. file
+    Any files
+3. image
+    Images as content. Images added as file will not be displayed
+```
+
+- QTJO answer content
+
+If QTJO type is inform, answer_content is not present.
+
+If QTJO type is qa_single, answer content contains an array of answers each with display text and internal value:
+
+```
+{
+    "answer_content": array[{
+            "value": string,
+            "display": string
+    }]
+}
+```
+
+If QTJO type is qa_multi, answer content contains an array of answer each with display text and internal value (currently identical to qa_single):
+
+```
+{
+    "answer_content": array[{
+            "value": string,
+            "display": string
+    }]
+}
+```
+
+If QTJO type is qa_write, answer_content is not present.
+
+If QTJO type is qa_file, answer_content is not present.
