@@ -1,10 +1,30 @@
-TODO: add description
+# API documentation format
 
+- Name/Purpose/Description of API
 
+```
+/path/to/endpoint METHOD
+---
+Request body, for example:
+{
+    "field": type
+}
+---
+Successfull request's response body, for example:
+{
+    "field": type
+}
+---
+Required user role, for example "student+" means "student and all above"
+```
+Additional description and notes if needed
 
+# API
 
 ## Service
+
 - Ping
+
 ```
 /api/v1/srv/ping GET
 ---
@@ -19,7 +39,9 @@ any
 An authentication is not required.
 
 ## Authentication
+
 - Login into account
+
 ```
 /api/v1/auth/login POST
 ---
@@ -39,6 +61,7 @@ any
 If a TOTP authentication is required, an HTTP-only cookie with the TOTP attempt ID will be set and the response body will be empty.
 
 - Logout from account
+
 ```
 /api/v1/auth/logout POST
 ---
@@ -50,6 +73,7 @@ any
 ```
 
 - Confirm TOTP
+
 ```
 /api/v1/auth/login_with_totp POST
 ---
@@ -67,6 +91,7 @@ any
 ```
 
 - Initialise TOTP setup
+
 ```
 /api/v1/auth/totp/setup/init
 ---
@@ -81,6 +106,7 @@ any
 A TOTP is considered not confirmed until a successful TOTP confirmation is done.
 
 - Confirm TOTP setup
+
 ```
 /api/v1/auth/totp/setup/confirm
 ---
@@ -93,41 +119,27 @@ none
 any
 ```
 
-## Accounts
-
 ## Courses: general
-- Get all courses for account
+
+- Get courses for currently authenticated account (paged)
+
 ```
-/v1/course/get/all
----
-none
----
-array[{
-    "course_id": string,
-    "title": string,
-    "keywords": array[string],
-    "started_at": string,
-    "ended_at": string,
-    "account_score": int,
-    "total_score": int
-}]
----
-student
-```
-- Get specific course for account
-```
-/v1/course/get/{id}
+/api/v1/course/get/paged?page_number={int}&page_size={int} GET
 ---
 none
 ---
 {
-    "course_id": string,
-    "title": string,
-    "keywords": array[string],
-    "started_at": string,
-    "ended_at": string,
-    "account_score": int,
-    "total_score": int
+    "courses": array[{
+        "course_id": string,
+        "title": string,
+        "keywords": array[string],
+        "starts_at": string,
+        "ends_at": string,      // Optional
+        "account_score": int,   // Optional
+        "total_score": int      // Optional
+    }],
+    "current_page": int,
+    "total_pages": int
 }
 ---
 student
@@ -135,11 +147,254 @@ student
 
 ## Courses: management
 
+- Add course
+
+```
+/api/v1/course/add PUT
+---
+{
+    "title": string,
+    "description": string,              // Optional
+    "keywords": array[string],          // Optional
+    "starts_at": string,
+    "ends_at": string,                  // Optional
+    "course_maangers": array[string]    // Optional
+}
+---
+{
+    "course_id": string
+}
+---
+moderator+
+```
+
+- Modify course
+
+```
+/api/v1/course/{id}/modify PATCH
+---
+{
+    "title": string,                    // Optional
+    "description": string,              // Optional
+    "keywords": array[string],          // Optional
+    "starts_at": string,                // Optional
+    "ends_at": string,                  // Optional
+    "course_maangers": array[string]    // Optional
+}
+---
+none
+---
+moderator+
+```
+
+At least one field must be presented, only provided fields will be modified.
+
+- Remove course
+
+```
+/api/v1/course/{id}/remove DELETE
+---
+none
+---
+none
+---
+moderator+
+```
+
+- Restore removed course
+
+```
+/api/v1/course/{id}/restore POST
+---
+none
+---
+none
+---
+moderator+
+```
+
+- Add student to course
+
+```
+/api/v1/course/{course_id}/student/{student_id}/add PUT
+---
+none
+---
+none
+---
+moderator+
+```
+
+- Remove student from course
+
+```
+/api/v1/course/{course_id}/student/{student_id}/remove DELETE
+---
+none
+---
+none
+---
+moderator+
+```
+
 ## Tasks: general
+
+- Get tasks in course (paged)
+
+```
+/api/v1/course/{course_id}/task/get?page_number={int}&page_size={int} GET
+---
+none
+---
+{
+    "tasks": array[{
+        "id": string,
+        "title": string,
+        "visible": bool,            // Not presented if account role is student
+        "starts_at": string,
+        "ends_at": string,          // Optional
+        "max_session_time": integer // Seconds. Optional 
+    }],
+    "current_page": int,
+    "total_pages": int
+}
+---
+student+
+```
+
+Students receive only visible courses.
 
 ## Tasks: live sessions
 
+- Start live session for task
+
+```
+/api/v1/task/{id}/live/start POST
+---
+none
+---
+none
+---
+student
+```
+
+- End live session for task
+
+```
+/api/v1/task/{id}/live/end POST
+---
+none
+---
+none
+---
+student
+```
+
 ## Tasks: management
+
+- Add task to course
+
+```
+/api/v1/task/add PUT
+---
+{
+    "title": string,
+    "visible": bool,
+    "starts_at": string,
+    "ends_at": string,          // Optional
+    "max_session_time": int,    // Seconds. Optional
+    "course_id": string
+}
+---
+{
+    "id": string
+}
+---
+course_manager+
+```
+
+- Modify task metadata in course
+
+```
+/api/v1/task/{id}/modify PATCH
+---
+{
+    "title": string,        // Optional
+    "visible" bool,         // Optional
+    "starts_at": string,    // Optional
+    "ends_at": string,      // Optional
+    "max_session_time": int // Optional
+}
+---
+```
+
+At least one field must be presented, only provided fields will be modified.
+
+- Remove task from course
+
+```
+/api/v1/task/{id}/remove DELETE
+---
+none
+---
+none
+---
+course_manager+
+```
+
+- Restore task to course
+
+```
+/api/v1/task/{id}/restore POST
+---
+none
+---
+none
+---
+course_manager+
+```
+
+## Tasks-Questions: general
+
+- Get questions in task (paged)
+
+```
+/api/v1/task/{id}/question/get?page_number={int}&page_size={int}
+---
+none
+---
+{
+    "questions": array[{
+        
+    }],
+    "current_page": int,
+    "total_pages": int
+}
+---
+student+
+```
+
+- Send answer to question
+
+```
+/api/v1/question/{id}/answer/send
+---
+See QTJO answer content submission format in Annex
+---
+none
+---
+student
+```
+
+## Tasks-Questions: management
+
+- Add question to task
+
+- Modify question in task
+
+- Remove question from task
+
+- Restore question in task
 
 ## Forum: threads
 
@@ -148,8 +403,6 @@ student
 ## Files
 
 ## Notifications
-
-## Administration
 
 # Annex
 
@@ -198,7 +451,9 @@ student
     Images as content. Images added as file will not be displayed
 ```
 
-- QTJO answer content
+- QTJO content format
+
+<!-- TODO: REMAKE TO TABLE -->
 
 If QTJO type is inform, answer_content is not present.
 
@@ -206,9 +461,9 @@ If QTJO type is qa_single, answer content contains an array of answers each with
 
 ```
 {
-    "answer_content": array[{
-            "value": string,
-            "display": string
+    "content": array[{
+        "value": string,
+        display": string
     }]
 }
 ```
@@ -217,9 +472,9 @@ If QTJO type is qa_multi, answer content contains an array of answer each with d
 
 ```
 {
-    "answer_content": array[{
-            "value": string,
-            "display": string
+    "content": array[{
+        "value": string,
+        "display": string
     }]
 }
 ```
@@ -227,3 +482,34 @@ If QTJO type is qa_multi, answer content contains an array of answer each with d
 If QTJO type is qa_write, answer_content is not present.
 
 If QTJO type is qa_file, answer_content is not present.
+
+
+- QTJO answer submission format
+
+<!-- TODO: REMAKE TO TABLE -->
+
+If QTJO type is inform, answer submission is not expected (why would you?).
+
+If QTJO type is qa_single, answer contains only value from QTJO content:
+
+```
+{
+    "answer": string
+}
+```
+
+If QTJO type is qa_multi, answer contains one or more values from QTJO content:
+```
+{
+    "answer": array[string]
+}
+```
+
+If QTJO type is qa_write, answer contains text string in Markdown format:
+```
+{
+    "answer": string
+}
+```
+
+If QTJO type is qa_file, file must be sent in standard HTTP way
