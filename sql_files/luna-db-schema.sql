@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 7tfUnnZQmQnqpg0VJEl9xn3zkCuAYIGOGkIOFavTjDtNculwDN9PR88Pzw8faii
+\restrict pfOhdm4F6ofWsEiKP9u3fGUTGW4IUCXrwhDMtz2DAiZOL1E015CZUVrnrIVgxIQ
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -137,9 +137,9 @@ CREATE TABLE public.courses (
     title text NOT NULL,
     description text,
     keywords text[],
-    started_at timestamp with time zone NOT NULL,
-    ended_at timestamp with time zone,
-    CONSTRAINT courses_check CHECK ((started_at < ended_at))
+    starts_at timestamp with time zone CONSTRAINT courses_started_at_not_null NOT NULL,
+    ends_at timestamp with time zone,
+    CONSTRAINT courses_check CHECK ((starts_at < ends_at))
 );
 
 
@@ -283,12 +283,11 @@ ALTER TABLE public.notifications OWNER TO testuser;
 CREATE TABLE public.tasks (
     id uuid DEFAULT uuidv7() NOT NULL,
     title text NOT NULL,
-    type public.task_type NOT NULL,
     visible boolean DEFAULT false NOT NULL,
-    started_at timestamp with time zone NOT NULL,
-    ended_at timestamp with time zone,
+    starts_at timestamp with time zone CONSTRAINT tasks_started_at_not_null NOT NULL,
+    ends_at timestamp with time zone,
     max_session_time integer,
-    CONSTRAINT tasks_check CHECK ((started_at < ended_at))
+    CONSTRAINT tasks_check CHECK ((starts_at < ends_at))
 );
 
 
@@ -304,7 +303,10 @@ CREATE TABLE public.tasks_answers (
     account_id uuid NOT NULL,
     content jsonb,
     file_added boolean DEFAULT false NOT NULL,
-    confimred_at timestamp with time zone NOT NULL
+    confirmed_at timestamp with time zone,
+    score integer,
+    scored_at timestamp with time zone,
+    CONSTRAINT tasks_answers_score_check CHECK ((score >= 0))
 );
 
 
@@ -645,5 +647,5 @@ ALTER TABLE ONLY public.tasks_sessions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 7tfUnnZQmQnqpg0VJEl9xn3zkCuAYIGOGkIOFavTjDtNculwDN9PR88Pzw8faii
+\unrestrict pfOhdm4F6ofWsEiKP9u3fGUTGW4IUCXrwhDMtz2DAiZOL1E015CZUVrnrIVgxIQ
 
