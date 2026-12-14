@@ -37,10 +37,18 @@ type Devices interface {
 	RemoveById(c context.Context, id string) error
 }
 
+type Courses interface {
+	Add(c context.Context, crs *entities.Course) error
+	GetPaged(c context.Context, page int, pageSize int) ([]entities.Course, error)
+	Modify(c context.Context, crs *entities.Course) error
+	Remove(c context.Context, id string) error
+}
+
 type DB interface {
 	Accounts() Accounts
 	TOTPs() TOTPs
 	TOTPsAttempts() TOTPsAttempts
 	Devices() Devices
+	Courses() Courses
 	Close() error
 }
