@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict sU3yDm1WLRC6Hir1nrNA6yahn8pquDd8j1eWL7iKrHwkTaBsoAgNKi1aW63pcRA
+\restrict Vfqi1phAH3v0ClvSqwIUMDHDUd1RQH6U7txQz8SR4tqY7QuW750VAgiMndQ3QFe
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -48,7 +48,7 @@ COPY public.accounts_totp_attempts (id, account_id, expires_at) FROM stdin;
 -- Data for Name: courses; Type: TABLE DATA; Schema: public; Owner: testuser
 --
 
-COPY public.courses (id, title, description, keywords, started_at, ended_at) FROM stdin;
+COPY public.courses (id, title, description, keywords, starts_at, ends_at) FROM stdin;
 \.
 
 
@@ -120,7 +120,7 @@ COPY public.notifications (id, receiver_id, type, content, source_id, created_at
 -- Data for Name: tasks; Type: TABLE DATA; Schema: public; Owner: testuser
 --
 
-COPY public.tasks (id, title, type, visible, started_at, ended_at, max_session_time) FROM stdin;
+COPY public.tasks (id, title, visible, starts_at, ends_at, max_session_time) FROM stdin;
 \.
 
 
@@ -136,7 +136,7 @@ COPY public.tasks_questions (id, task_id, "position", content, file_added, corre
 -- Data for Name: tasks_answers; Type: TABLE DATA; Schema: public; Owner: testuser
 --
 
-COPY public.tasks_answers (id, question_id, account_id, content, file_added, confimred_at) FROM stdin;
+COPY public.tasks_answers (id, question_id, account_id, content, file_added, confirmed_at, score, scored_at) FROM stdin;
 \.
 
 
@@ -152,5 +152,5 @@ COPY public.tasks_sessions (id, task_id, account_id, started_at, ended_at) FROM 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict sU3yDm1WLRC6Hir1nrNA6yahn8pquDd8j1eWL7iKrHwkTaBsoAgNKi1aW63pcRA
+\unrestrict Vfqi1phAH3v0ClvSqwIUMDHDUd1RQH6U7txQz8SR4tqY7QuW750VAgiMndQ3QFe
 
