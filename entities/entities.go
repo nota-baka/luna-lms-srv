@@ -50,9 +50,5 @@ type Course struct {
 	Keywords    []string
 	Starts_at   time.Time
 	Ends_at     time.Time
-}
-
-type CourseManagers struct {
-	CourseId string
-	Managers []string
+	Managers    []string
 }
