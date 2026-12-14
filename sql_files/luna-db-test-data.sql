@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Vfqi1phAH3v0ClvSqwIUMDHDUd1RQH6U7txQz8SR4tqY7QuW750VAgiMndQ3QFe
+\restrict Yge5GsoekGnIQfLRvqjm2XNnkmkDs5IHyIrWbGnyfYmzZ0GfKqWdk4STpjAff2E
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -49,6 +49,16 @@ COPY public.accounts_totp_attempts (id, account_id, expires_at) FROM stdin;
 --
 
 COPY public.courses (id, title, description, keywords, starts_at, ends_at) FROM stdin;
+01a2751f-b156-738c-9935-0cb0ff9cd444	Web Dev Course	Build modern responsive web applications from scratch.	{web,html,css,javascript}	2026-12-04 00:00:00+00	\N
+01a2751f-b156-7867-97be-73e3b7a9ece5	Cybersec Course	Learn network defense, threat hunting, and ethical hacking.	{security,cybersecurity,networking,pentest}	2026-12-05 00:00:00+00	2026-12-12 00:00:00+00
+01a2751f-b156-7886-836e-0811c803fbdb	Cloud Architecture	Design scalable cloud systems and distributed infrastructure.	{cloud,architecture,devops,containers}	2026-12-06 00:00:00+00	2027-01-13 00:00:00+00
+01a2751f-b156-7892-a18b-6f3767ec6da3	Data Engineering	Create reliable data pipelines and analytics warehouses.	{data,etl,sql,pipelines}	2027-01-23 00:00:00+00	\N
+01a2751f-b156-789b-9065-1524a6f73676	AI Foundations	Explore machine learning models, prompts, and workflows.	{ai,machine-learning,llm,python}	2027-01-13 00:00:00+00	2027-01-28 00:00:00+00
+01a2751f-b156-78a4-a0b1-7bb53312a8d7	SQL Mastery	Write faster queries, indexes, and relational schemas.	{sql,postgres,database,indexing}	2026-12-09 00:00:00+00	2026-12-28 00:00:00+00
+01a2751f-b156-78b5-aeef-74c95b4c6570	Linux Essentials	Navigate shell tools, permissions, and system services.	{linux,cli,bash,sysadmin}	2026-12-11 00:00:00+00	\N
+01a2751f-b156-78be-a6ef-14a50a680ec1	API Design	Build clean REST and GraphQL backend services.	{api,backend,rest,graphql}	2026-12-21 00:00:00+00	2027-01-04 00:00:00+00
+01a2751f-b156-78c6-b8e7-87e337450d69	Mobile App Dev	Develop cross-platform mobile apps with clean state.	{mobile,ios,android,ui}	2026-12-29 00:00:00+00	2027-02-12 00:00:00+00
+01a2751f-b156-78ce-a018-8d7de1ce2e4a	Git Workflows	Manage branches, rebases, and team code reviews.	{git,version-control,collaboration,ci}	2027-01-03 00:00:00+00	\N
 \.
 
 
@@ -73,6 +83,7 @@ COPY public.courses_participants (account_id, course_id, confirmed) FROM stdin;
 --
 
 COPY public.devices (id, account_id, last_online_at, session_token_hash, session_expires_at) FROM stdin;
+01a27516-b138-789d-8ca4-0017ded3b649	01a22828-049b-7cd8-b20e-ac217207a763	2026-12-14 15:05:51.160537+00	\\xcf64493f10419621fd3daf132876afbc6ec8f75d473a38afa64931357090f19e	2026-12-14 15:15:51.160537+00
 \.
 
 
@@ -152,5 +163,5 @@ COPY public.tasks_sessions (id, task_id, account_id, started_at, ended_at) FROM 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Vfqi1phAH3v0ClvSqwIUMDHDUd1RQH6U7txQz8SR4tqY7QuW750VAgiMndQ3QFe
+\unrestrict Yge5GsoekGnIQfLRvqjm2XNnkmkDs5IHyIrWbGnyfYmzZ0GfKqWdk4STpjAff2E
 
