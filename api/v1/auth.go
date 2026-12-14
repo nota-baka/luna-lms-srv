@@ -64,8 +64,6 @@ func (w *AuthWrapper) Login(g *gin.Context) {
 		}
 
 		if !w.debugMode {
-			g.SetSameSite(http.SameSiteNoneMode)
-		} else {
 			g.SetSameSite(http.SameSiteLaxMode)
 		}
 
