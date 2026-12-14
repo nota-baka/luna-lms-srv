@@ -11,6 +11,7 @@ import (
 	"Luna.LMS/server/config"
 	"Luna.LMS/server/db"
 	"Luna.LMS/server/db/postgres"
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
 
@@ -72,6 +73,16 @@ func prepareAPI(dbw db.DB, serverMode config.ServerMode) (api.API, error) {
 
 func prepareServer(c *config.ServerConfig, apiw api.API) *http.Server {
 	g := gin.Default()
+
+	// TODO: Rewrite to not use hard-coded values
+	g.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"http://localhost:5173"},
+		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
+		AllowCredentials: true,
+		ExposeHeaders:    []string{"Content-Lenght"},
+		MaxAge:           12 * time.Hour,
+	}))
 
 	// Service API
 	g.GET("/api/v1/srv/ping", apiw.Srv().Ping)
