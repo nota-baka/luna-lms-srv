@@ -42,3 +42,17 @@ type TOTPAttempt struct {
 	AccountId string
 	ExpiresAt time.Time
 }
+
+type Course struct {
+	Id          string
+	Title       string
+	Description string
+	Keywords    []string
+	Starts_at   time.Time
+	Ends_at     time.Time
+}
+
+type CourseManagers struct {
+	CourseId string
+	Managers []string
+}
