@@ -16,6 +16,7 @@ type PostgresWrapper struct {
 	totpsWrapper         *TOTPsWrapper
 	totpsAttemptsWrapper *TOTPsAttemptsWrapper
 	devicesWrapper       *DevicesWrapper
+	coursesWrapper       *CoursesWrapper
 }
 
 func (w *PostgresWrapper) Close() error {
@@ -37,6 +38,10 @@ func (w *PostgresWrapper) TOTPsAttempts() db.TOTPsAttempts {
 
 func (w *PostgresWrapper) Devices() db.Devices {
 	return w.devicesWrapper
+}
+
+func (w *PostgresWrapper) Courses() db.Courses {
+	return w.coursesWrapper
 }
 
 // NewPostgresWrapper creates new PostgreSQL handler based on configuration
@@ -63,5 +68,6 @@ func NewPostgresWrapper(c *config.DatabasePostgresConfig) (*PostgresWrapper, err
 		totpsWrapper:         &TOTPsWrapper{dbPool: pool},
 		totpsAttemptsWrapper: &TOTPsAttemptsWrapper{dbPool: pool},
 		devicesWrapper:       &DevicesWrapper{dbPool: pool},
+		coursesWrapper:       &CoursesWrapper{dbPool: pool},
 	}, nil
 }
