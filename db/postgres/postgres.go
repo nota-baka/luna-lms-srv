@@ -1,16 +1,17 @@
 package postgres
 
 import (
-	"database/sql"
+	"context"
 	"fmt"
 
 	"Luna.LMS/server/config"
 	"Luna.LMS/server/db"
+	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type PostgresWrapper struct {
-	db                   *sql.DB
+	dbPool               *pgxpool.Pool
 	accountsWrapper      *AccountsWrapper
 	totpsWrapper         *TOTPsWrapper
 	totpsAttemptsWrapper *TOTPsAttemptsWrapper
@@ -18,7 +19,8 @@ type PostgresWrapper struct {
 }
 
 func (w *PostgresWrapper) Close() error {
-	return w.db.Close()
+	w.dbPool.Close()
+	return nil
 }
 
 func (w *PostgresWrapper) Accounts() db.Accounts {
@@ -47,19 +49,19 @@ func NewPostgresWrapper(c *config.DatabasePostgresConfig) (*PostgresWrapper, err
 		c.Port,
 		c.DatabaseName,
 	)
-	db, err := sql.Open("pgx", connURL)
+	pool, err := pgxpool.New(context.Background(), connURL)
 	if err != nil {
-		return nil, fmt.Errorf("error connecting to postgresql database: %w", err)
+		return nil, fmt.Errorf("failed to create postgresql connection pool: %w", err)
 	}
-	if err = db.Ping(); err != nil {
-		return nil, fmt.Errorf("error pinging postgresql database: %w", err)
+	if err = pool.Ping(context.Background()); err != nil {
+		return nil, fmt.Errorf("failed to ping postgresql database: %w", err)
 	}
 
 	return &PostgresWrapper{
-		db:                   db,
-		accountsWrapper:      &AccountsWrapper{db: db},
-		totpsWrapper:         &TOTPsWrapper{db: db},
-		totpsAttemptsWrapper: &TOTPsAttemptsWrapper{db: db},
-		devicesWrapper:       &DevicesWrapper{db: db},
+		dbPool:               pool,
+		accountsWrapper:      &AccountsWrapper{dbPool: pool},
+		totpsWrapper:         &TOTPsWrapper{dbPool: pool},
+		totpsAttemptsWrapper: &TOTPsAttemptsWrapper{dbPool: pool},
+		devicesWrapper:       &DevicesWrapper{dbPool: pool},
 	}, nil
 }
