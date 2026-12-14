@@ -16,6 +16,14 @@ type Auth interface {
 	SetupTOTPConfirm(g *gin.Context)
 }
 
+type Course interface {
+	GetPaged(g *gin.Context)
+	Add(g *gin.Context)
+	Modify(g *gin.Context)
+	Remove(g *gin.Context)
+	Restore(g *gin.Context)
+}
+
 type Middleware interface {
 	Authenticator() gin.HandlerFunc
 }
