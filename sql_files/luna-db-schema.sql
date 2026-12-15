@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict pfOhdm4F6ofWsEiKP9u3fGUTGW4IUCXrwhDMtz2DAiZOL1E015CZUVrnrIVgxIQ
+\restrict Myf2n2Uu2hmonQOlGfHbxdga2kw8bQxWAUaiI9CeGPiMUYAmbObIlOpygYsgDpi
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -151,8 +151,7 @@ ALTER TABLE public.courses OWNER TO testuser;
 
 CREATE TABLE public.courses_managers (
     account_id uuid NOT NULL,
-    course_id uuid NOT NULL,
-    main_manager boolean NOT NULL
+    course_id uuid NOT NULL
 );
 
 
@@ -647,5 +646,5 @@ ALTER TABLE ONLY public.tasks_sessions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict pfOhdm4F6ofWsEiKP9u3fGUTGW4IUCXrwhDMtz2DAiZOL1E015CZUVrnrIVgxIQ
+\unrestrict Myf2n2Uu2hmonQOlGfHbxdga2kw8bQxWAUaiI9CeGPiMUYAmbObIlOpygYsgDpi
 
