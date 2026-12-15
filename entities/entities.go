@@ -24,8 +24,8 @@ type Device struct {
 	Id             string    `db:"id"`
 	AccountId      string    `db:"account_id"`
 	LastOnlineAt   time.Time `db:"last_online_at"`
-	TokenHash      []byte    `db:"token_hash"`
-	TokenExpiresAt time.Time `db:"token_expires_at"`
+	TokenHash      []byte    `db:"session_token_hash"`
+	TokenExpiresAt time.Time `db:"session_expires_at"`
 }
 
 type TOTP struct {
