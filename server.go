@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"Luna.LMS/server/db/postgres"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -52,7 +54,19 @@ func main() {
 func prepareDB(c *config.DatabaseConfig) (db.DB, error) {
 	switch c.Type {
 	case config.DatabaseTypePostgres:
-		postgres, err := postgres.NewPostgresWrapper(&c.Postgres)
+		connURL := fmt.Sprintf(
+			"postgres://%s:%s@%s:%d/%s",
+			c.Postgres.User,
+			c.Postgres.Password,
+			c.Postgres.Host,
+			c.Postgres.Port,
+			c.Postgres.DatabaseName,
+		)
+		pool, err := pgxpool.New(context.Background(), connURL)
+		if err != nil {
+			return nil, fmt.Errorf("failed to create postgresql connection pool: %w", err)
+		}
+		postgres, err := postgres.NewPostgresWrapper(pool)
 		if err != nil {
 			return nil, fmt.Errorf("failed to prepare database handler: %w", err)
 		}
@@ -84,12 +98,23 @@ func prepareServer(c *config.ServerConfig, apiw api.API) *http.Server {
 		MaxAge:           12 * time.Hour,
 	}))
 
-	// Service API
-	g.GET("/api/v1/srv/ping", apiw.Srv().Ping)
+	// TODO: remake to not rely only on PostgreSQL middleware
+	// /api
+	api := g.Group("/api")
+	{
+		// /api/v1
+		v1 := api.Group("/v1")
+		{
+			// /api/v1/srv
+			srv := v1.Group("/srv")
+			srv.GET("ping", apiw.Srv().Ping)
 
-	// Auth API
-	g.POST("/api/v1/auth/login", apiw.Auth().Login)
-	g.POST("/api/v1/auth/logout", apiw.Middleware().Authenticator(), apiw.Auth().Logout)
+			// /api/v1/auth
+			auth := v1.Group("/auth")
+			auth.POST("/login", apiw.Auth().Login)
+			auth.POST("/logout", apiw.Middleware().Authenticator(), apiw.Auth().Logout)
+		}
+	}
 
 	s := &http.Server{
 		Addr:         fmt.Sprintf(":%d", c.Port),

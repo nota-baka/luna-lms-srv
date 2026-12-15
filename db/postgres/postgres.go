@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"Luna.LMS/server/config"
 	"Luna.LMS/server/db"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -44,21 +43,9 @@ func (w *PostgresWrapper) Courses() db.Courses {
 	return w.coursesWrapper
 }
 
-// NewPostgresWrapper creates new PostgreSQL handler based on configuration
-func NewPostgresWrapper(c *config.DatabasePostgresConfig) (*PostgresWrapper, error) {
-	connURL := fmt.Sprintf(
-		"postgres://%s:%s@%s:%d/%s",
-		c.User,
-		c.Password,
-		c.Host,
-		c.Port,
-		c.DatabaseName,
-	)
-	pool, err := pgxpool.New(context.Background(), connURL)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create postgresql connection pool: %w", err)
-	}
-	if err = pool.Ping(context.Background()); err != nil {
+// NewPostgresWrapperFromCfg creates new PostgreSQL handler based on configuration
+func NewPostgresWrapper(pool *pgxpool.Pool) (*PostgresWrapper, error) {
+	if err := pool.Ping(context.Background()); err != nil {
 		return nil, fmt.Errorf("failed to ping postgresql database: %w", err)
 	}
 
