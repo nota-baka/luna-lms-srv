@@ -3,8 +3,11 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"Luna.LMS/server/db/postgres/tx"
 	"Luna.LMS/server/entities"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -13,7 +16,8 @@ type TOTPsWrapper struct {
 }
 
 func (w *TOTPsWrapper) Add(c context.Context, totp *entities.TOTP) error {
-	_, err := w.dbPool.Exec(c, "INSERT INTO accounts_totp (account_id, secret_enc, last_used_step, failed_attempts, locked_until, confirmed) VALUES ($1, $2, $3, $4, $5, $6)", totp.AccountId, totp.SecretEnc, totp.LastUsedStep, totp.FailedAttempts, totp.LockedUntil, totp.Confirmed)
+	q := tx.Q(c, w.dbPool)
+	_, err := q.Exec(c, "INSERT INTO accounts_totp (account_id, secret_enc, last_used_step, failed_attempts, locked_until, confirmed) VALUES ($1, $2, $3, $4, $5, $6)", totp.AccountId, totp.SecretEnc, totp.LastUsedStep, totp.FailedAttempts, totp.LockedUntil, totp.Confirmed)
 	if err != nil {
 		return fmt.Errorf("failed to add totp: %w", err)
 	}
@@ -21,18 +25,60 @@ func (w *TOTPsWrapper) Add(c context.Context, totp *entities.TOTP) error {
 }
 
 func (w *TOTPsWrapper) GetByAccountId(c context.Context, id string) (*entities.TOTP, error) {
-	var totp entities.TOTP
-	err := w.dbPool.QueryRow(c, "SELECT account_id, secret_enc, last_used_step, failed_attempts, locked_until, confirmed FROM accounts_totp WHERE account_id = $1",
-		id).Scan(&totp.AccountId, &totp.SecretEnc, &totp.LastUsedStep, &totp.FailedAttempts, &totp.LockedUntil, &totp.Confirmed)
+	q := tx.Q(c, w.dbPool)
+	rows, err := q.Query(c, "SELECT account_id, secret_enc, last_used_step, failed_attempts, locked_until, confirmed FROM accounts_totp WHERE account_id = $1", id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get totp by account id: %w", err)
 	}
+
+	totp, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.TOTP])
+	if err != nil {
+		return nil, fmt.Errorf("failed to get totp by account id: %w", err)
+	}
+
 	return &totp, nil
 }
 
 func (w *TOTPsWrapper) Modify(c context.Context, totp *entities.TOTP) error {
-	_, err := w.dbPool.Exec(c, "UPDATE accounts_totp SET last_used_step = $2, failed_attempts = $3, locked_until = $4, confirmed = $5 WHERE account_id = $1",
-		totp.AccountId, totp.LastUsedStep, totp.FailedAttempts, totp.LockedUntil, totp.Confirmed)
+	var (
+		clauses []string
+		args    []any
+	)
+
+	args = append(args, totp.AccountId)
+	addClause := func(col string, val any) {
+		args = append(args, val)
+		clauses = append(clauses, fmt.Sprintf("%s = $%d", col, len(args)))
+	}
+
+	if totp.LastUsedStep != 0 {
+		addClause("last_used_step", totp.LastUsedStep)
+		if totp.FailedAttempts == 0 {
+			addClause("failed_attempts", totp.FailedAttempts)
+		}
+	}
+	if totp.FailedAttempts != 0 {
+		addClause("failed_attempts", totp.FailedAttempts)
+	}
+	if !totp.LockedUntil.IsZero() {
+		addClause("locked_until", totp.LockedUntil)
+	}
+	if totp.Confirmed != false {
+		addClause("confirmed", totp.Confirmed)
+	}
+
+	// Nothing to update
+	if len(clauses) == 0 {
+		return nil
+	}
+
+	query := fmt.Sprintf(
+		"UPDATE accounts_totp SET %s WHERE account_id = $1",
+		strings.Join(clauses, ", "),
+	)
+
+	q := tx.Q(c, w.dbPool)
+	_, err := q.Exec(c, query, args...)
 	if err != nil {
 		return fmt.Errorf("failed to modify totp: %w", err)
 	}
@@ -40,7 +86,8 @@ func (w *TOTPsWrapper) Modify(c context.Context, totp *entities.TOTP) error {
 }
 
 func (w *TOTPsWrapper) RemoveById(c context.Context, id string) error {
-	_, err := w.dbPool.Exec(c, "DELETE FROM accounts_totp WHERE account_id = $1", id)
+	q := tx.Q(c, w.dbPool)
+	_, err := q.Exec(c, "DELETE FROM accounts_totp WHERE account_id = $1", id)
 	if err != nil {
 		return fmt.Errorf("failed to remove totp by account id: %w", err)
 	}
