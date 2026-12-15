@@ -39,7 +39,7 @@ type Devices interface {
 
 type Courses interface {
 	Add(c context.Context, crs *entities.Course) error
-	GetPaged(c context.Context, acc_id string, page int, pageSize int) ([]entities.Course, error)
+	GetPaged(c context.Context, acc_id string, page int, pageSize int) ([]entities.Course, int, error)
 	Modify(c context.Context, crs *entities.Course) error
 	Remove(c context.Context, id string) error
 }
