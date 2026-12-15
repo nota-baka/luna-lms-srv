@@ -40,5 +40,6 @@ type Middleware interface {
 type API interface {
 	Srv() Srv
 	Auth() Auth
+	Account() Account
 	Middleware() Middleware
 }
