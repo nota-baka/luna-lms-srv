@@ -69,7 +69,6 @@ func (w *AccountsWrapper) GetByEmail(c context.Context, email string) (*entities
 	return &acc, nil
 }
 
-// TODO: rewrite with querier and pgx functions
 func (w *AccountsWrapper) Modify(c context.Context, acc *entities.Account) error {
 	var (
 		clauses []string
