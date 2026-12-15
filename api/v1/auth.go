@@ -23,7 +23,7 @@ type RequestLogin struct {
 }
 
 type ResponseLogin struct {
-	AccountId string               `json:"id"`
+	AccountId string               `json:"account_id"`
 	Email     string               `json:"email"`
 	Name      string               `json:"name"`
 	Role      entities.AccountRole `json:"role"`
