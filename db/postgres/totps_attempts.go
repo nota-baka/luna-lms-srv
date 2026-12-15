@@ -3,8 +3,11 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"Luna.LMS/server/db/postgres/tx"
 	"Luna.LMS/server/entities"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -13,34 +16,72 @@ type TOTPsAttemptsWrapper struct {
 }
 
 func (w *TOTPsAttemptsWrapper) Add(c context.Context, attempt *entities.TOTPAttempt) error {
-	_, err := w.dbPool.Exec(c, "INSERT INTO accounts_totp_attempts (id, account_id, expires_at) VALUES ($1, $2, $3)", attempt.Id, attempt.AccountId, attempt.ExpiresAt)
+	q := tx.Q(c, w.dbPool)
+	_, err := q.Exec(c, "INSERT INTO accounts_totp_attempts (id, account_id, expires_at) VALUES ($1, $2, $3)", attempt.Id, attempt.AccountId, attempt.ExpiresAt)
 	if err != nil {
 		return fmt.Errorf("failed to add totp attempt: %w", err)
 	}
+
 	return nil
 }
 
 func (w *TOTPsAttemptsWrapper) GetById(c context.Context, id string) (*entities.TOTPAttempt, error) {
-	var attempt entities.TOTPAttempt
-	err := w.dbPool.QueryRow(c, "SELECT id, account_id, expires_at").Scan(&attempt.Id, &attempt.AccountId, &attempt.ExpiresAt)
+	q := tx.Q(c, w.dbPool)
+	rows, err := q.Query(c, "SELECT id, account_id, expires_at FROM accounts_totp_attempts WHERE id = $1", id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get totp attempt by id: %w", err)
 	}
+
+	attempt, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.TOTPAttempt])
+	if err != nil {
+		return nil, fmt.Errorf("failed to get totp attempt by id: %w", err)
+	}
+
 	return &attempt, nil
 }
 
+// TODO: rewrite with querier and pgx functions
 func (w *TOTPsAttemptsWrapper) Modify(c context.Context, attempt *entities.TOTPAttempt) error {
-	_, err := w.dbPool.Exec(c, "UPDATE accounts_totp_attempts SET expires_at = $2 WHERE id = $1", attempt.Id, attempt.ExpiresAt)
+	var (
+		clauses []string
+		args    []any
+	)
+
+	args = append(args, attempt.Id)
+	addClause := func(col string, val any) {
+		args = append(args, val)
+		clauses = append(clauses, fmt.Sprintf("%s = $%d", col, len(args)))
+	}
+
+	if !attempt.ExpiresAt.IsZero() {
+		addClause("expires_at", attempt.ExpiresAt)
+	}
+
+	// Nothing to update
+	if len(clauses) == 0 {
+		return nil
+	}
+
+	query := fmt.Sprintf(
+		"UPDATE accounts_totp_attempts SET %s WHERE id = $1",
+		strings.Join(clauses, ", "),
+	)
+
+	q := tx.Q(c, w.dbPool)
+	_, err := q.Exec(c, query, args...)
 	if err != nil {
 		return fmt.Errorf("failed to moditfy totp attempt: %w", err)
 	}
+
 	return nil
 }
 
 func (w *TOTPsAttemptsWrapper) RemoveById(c context.Context, id string) error {
-	_, err := w.dbPool.Exec(c, "DELETE FROM accounts_totp_attempts WHERE id = $1", id)
+	q := tx.Q(c, w.dbPool)
+	_, err := q.Exec(c, "DELETE FROM accounts_totp_attempts WHERE id = $1", id)
 	if err != nil {
 		return fmt.Errorf("failed to remove totp attempt by id: %w", err)
 	}
+
 	return nil
 }
