@@ -23,7 +23,7 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func q(ctx context.Context, pool *pgxpool.Pool) Querier {
+func Q(ctx context.Context, pool *pgxpool.Pool) Querier {
 	tx, ok := ctx.Value(txKey{}).(pgx.Tx)
 	if ok {
 		return tx
