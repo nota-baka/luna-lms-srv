@@ -400,6 +400,100 @@ student
 
 ## Forum: messages
 
+## Accounts
+
+- Add account
+
+```
+/api/v1/account/add PUT
+---
+{
+    "role": string,
+    "name": string,
+    "email_address": string,
+    "password": string
+}
+---
+{
+    "account_id": string
+}
+---
+moderator+
+```
+
+Account can create only accounts with lower role. In other worlds, moderators cannot create new moderators and administrator cannot create new administrators.
+
+- Get account details by ID
+
+```
+
+```
+
+<!-- TODO: Add filters and sorting -->
+- Get accounts (paged)
+
+```
+/api/v1/account/get/paged?page_number={int}&page_size={int} GET
+---
+none
+---
+{
+    "id": string,
+    "role": string,
+    "name": string,
+    "email_address": string
+}
+---
+student+
+```
+
+- Modify account
+
+```
+/api/v1/account/{id}/modify PATCH
+---
+none
+---
+{
+    "role": string,
+    "name": string,
+    "email_address": string,
+    "password": string
+}
+---
+student+
+```
+
+Modification permission is heavily dependent on account role. Students and course managers can only modify themselves (but not role). Moderators can modify themselves, course managers and students (including role). Administrators can modify themselves and all roles below.
+
+- Remove account
+
+```
+/api/v1/account/{id}/remove DELETE
+---
+none
+---
+none
+---
+moderator+
+```
+
+Moderators cannot remove moderators and administrators.
+
+- Restore account
+
+```
+/api/v1/account/{id}/restore POST
+---
+none
+---
+none
+---
+moderator+
+```
+
+Moderators cannot restore moderators.
+
 ## Files
 
 ## Notifications
