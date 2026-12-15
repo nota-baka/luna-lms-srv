@@ -13,42 +13,42 @@ const (
 )
 
 type Account struct {
-	Id           string
-	Role         AccountRole
-	Name         string
-	Email        string
-	PasswordHash []byte
+	Id           string      `db:"id"`
+	Role         AccountRole `db:"role"`
+	Name         string      `db:"name"`
+	Email        string      `db:"email_address"`
+	PasswordHash []byte      `db:"password_hash"`
 }
 
 type Device struct {
-	Id             string
-	AccountId      string
-	LastOnlineAt   time.Time
-	TokenHash      []byte
-	TokenExpiresAt time.Time
+	Id             string    `db:"id"`
+	AccountId      string    `db:"account_id"`
+	LastOnlineAt   time.Time `db:"last_online_at"`
+	TokenHash      []byte    `db:"token_hash"`
+	TokenExpiresAt time.Time `db:"token_expires_at"`
 }
 
 type TOTP struct {
-	AccountId      string
-	SecretEnc      string
-	LastUsedStep   int64
-	FailedAttempts int
-	LockedUntil    time.Time
-	Confirmed      bool
+	AccountId      string    `db:"account_id"`
+	SecretEnc      string    `db:"secret_enc"`
+	LastUsedStep   int64     `db:"last_used_step"`
+	FailedAttempts int       `db:"failed_attempts"`
+	LockedUntil    time.Time `db:"locked_until"`
+	Confirmed      bool      `db:"confirmed"`
 }
 
 type TOTPAttempt struct {
-	Id        string
-	AccountId string
-	ExpiresAt time.Time
+	Id        string    `db:"id"`
+	AccountId string    `db:"account_id"`
+	ExpiresAt time.Time `db:"expires_at"`
 }
 
 type Course struct {
-	Id          string
-	Title       string
-	Description string
-	Keywords    []string
-	Starts_at   time.Time
-	Ends_at     time.Time
-	Managers    []string
+	Id          string    `db:"id"`
+	Title       string    `db:"title"`
+	Description string    `db:"description"`
+	Keywords    []string  `db:"keywords"`
+	Starts_at   time.Time `db:"starts_at"`
+	Ends_at     time.Time `db:"ends_at"`
+	Managers    []string  `db:"managers"`
 }
