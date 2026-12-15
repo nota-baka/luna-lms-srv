@@ -24,6 +24,15 @@ type Course interface {
 	Restore(g *gin.Context)
 }
 
+type Account interface {
+	Add(g *gin.Context)
+	GetById(g *gin.Context)
+	GetPaged(g *gin.Context)
+	Modify(g *gin.Context)
+	Remove(g *gin.Context)
+	Restore(g *gin.Context)
+}
+
 type Middleware interface {
 	Authenticator() gin.HandlerFunc
 }

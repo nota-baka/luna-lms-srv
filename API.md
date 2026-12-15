@@ -426,7 +426,13 @@ Account can create only accounts with lower role. In other worlds, moderators ca
 - Get account details by ID
 
 ```
-
+/api/v1/account/{id}/get
+---
+none
+---
+none
+---
+student+
 ```
 
 <!-- TODO: Add filters and sorting -->
