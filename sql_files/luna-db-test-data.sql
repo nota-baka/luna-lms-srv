@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Yge5GsoekGnIQfLRvqjm2XNnkmkDs5IHyIrWbGnyfYmzZ0GfKqWdk4STpjAff2E
+\restrict fc9tnkTbL4E5sJZE01O5wMyud9k8NtgULE3cunJvNCxi4ED77fM8b0DeJ2MP2Cb
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -66,7 +66,7 @@ COPY public.courses (id, title, description, keywords, starts_at, ends_at) FROM 
 -- Data for Name: courses_managers; Type: TABLE DATA; Schema: public; Owner: testuser
 --
 
-COPY public.courses_managers (account_id, course_id, main_manager) FROM stdin;
+COPY public.courses_managers (account_id, course_id) FROM stdin;
 \.
 
 
@@ -163,5 +163,5 @@ COPY public.tasks_sessions (id, task_id, account_id, started_at, ended_at) FROM 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Yge5GsoekGnIQfLRvqjm2XNnkmkDs5IHyIrWbGnyfYmzZ0GfKqWdk4STpjAff2E
+\unrestrict fc9tnkTbL4E5sJZE01O5wMyud9k8NtgULE3cunJvNCxi4ED77fM8b0DeJ2MP2Cb
 
