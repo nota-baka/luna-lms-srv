@@ -18,8 +18,8 @@ type AuthWrapper struct {
 }
 
 type RequestLogin struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Email    string `json:"email" binding:"email,required"`
+	Password string `json:"password" binding:"required"`
 }
 
 type ResponseLogin struct {
@@ -31,7 +31,7 @@ type ResponseLogin struct {
 
 func (w *AuthWrapper) Login(g *gin.Context) {
 	var body RequestLogin
-	if err := g.ShouldBindJSON(&body); err != nil || body.Email == "" || body.Password == "" {
+	if err := g.ShouldBindJSON(&body); err != nil {
 		g.AbortWithStatus(http.StatusBadRequest)
 		return
 	}
