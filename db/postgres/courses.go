@@ -18,7 +18,7 @@ type CoursesWrapper struct {
 func (w *CoursesWrapper) Add(c context.Context, crs *entities.Course) error {
 	q := tx.Q(c, w.dbPool)
 	_, err := q.Exec(c, "INSERT INTO courses (id, title, description, keywords, starts_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6)",
-		crs.Id, crs.Title, crs.Description, crs.Keywords, crs.Starts_at, crs.Ends_at)
+		crs.Id, crs.Title, crs.Description, crs.Keywords, crs.StartsAt, crs.EndsAt)
 	if err != nil {
 		return fmt.Errorf("failed to add course: %w", err)
 	}
@@ -89,11 +89,11 @@ func (w *CoursesWrapper) Modify(c context.Context, crs *entities.Course) error {
 	if len(crs.Keywords) != 0 {
 		addClause("keywords", crs.Keywords)
 	}
-	if !crs.Starts_at.IsZero() {
-		addClause("starts_at", crs.Starts_at)
+	if !crs.StartsAt.IsZero() {
+		addClause("starts_at", crs.StartsAt)
 	}
-	if !crs.Ends_at.IsZero() {
-		addClause("ends_at", crs.Ends_at)
+	if !crs.EndsAt.IsZero() {
+		addClause("ends_at", crs.EndsAt)
 	}
 
 	q := tx.Q(c, w.dbPool)
