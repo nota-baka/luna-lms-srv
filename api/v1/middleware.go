@@ -1,6 +1,7 @@
 package apiv1
 
 import (
+	"context"
 	"encoding/base64"
 	"net/http"
 	"time"
@@ -62,8 +63,12 @@ func (w *MiddlewareWrapper) Authenticator() gin.HandlerFunc {
 			g.AbortWithError(http.StatusInternalServerError, err)
 			return
 		}
-		g.Set("account_id", account.Id)
-		g.Set("account_role", account.Role)
+
+		authCtx := g.Request.Context()
+		authCtx = context.WithValue(authCtx, "account_id", account.Id)
+		authCtx = context.WithValue(authCtx, "account_role", account.Role)
+
+		g.Request = g.Request.WithContext(authCtx)
 
 		g.Next()
 	}
