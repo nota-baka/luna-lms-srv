@@ -79,3 +79,25 @@ func (w *AccountWrapper) Add(g *gin.Context) {
 	// Return OK status and account ID
 	g.JSON(http.StatusOK, ResponseAccountAdd{AccountId: acc.Id})
 }
+
+type ResponseAccountGeyById struct {
+	Role  entities.AccountRole `json:"role"`
+	Name  string               `json:"name"`
+	Email string               `json:"email"`
+}
+
+func (w *AccountWrapper) GetById(g *gin.Context) {
+	accId := g.Param(":id")
+
+	acc, err := w.dbw.Accounts().GetById(g.Request.Context(), accId)
+	if err != nil {
+		g.AbortWithStatus(http.StatusNotFound)
+		return
+	}
+
+	g.JSON(http.StatusOK, ResponseAccountGeyById{
+		Role:  acc.Role,
+		Name:  acc.Name,
+		Email: acc.Email,
+	})
+}

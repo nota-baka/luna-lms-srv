@@ -1,8 +1,6 @@
 package middleware
 
 import (
-	"net/http"
-
 	pgtx "Luna.LMS/server/db/postgres/tx"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
@@ -11,7 +9,7 @@ import (
 
 func WrapTx(pool *pgxpool.Pool) gin.HandlerFunc {
 	return func(g *gin.Context) {
-		err := pgx.BeginFunc(g.Request.Context(), pool, func(tx pgx.Tx) error {
+		pgx.BeginFunc(g.Request.Context(), pool, func(tx pgx.Tx) error {
 			txCtx := pgtx.AsTx(g.Request.Context(), tx)
 			g.Request = g.Request.WithContext(txCtx)
 
@@ -24,9 +22,5 @@ func WrapTx(pool *pgxpool.Pool) gin.HandlerFunc {
 			}
 			return nil
 		})
-		if err != nil {
-			g.AbortWithError(http.StatusInternalServerError, err)
-			return
-		}
 	}
 }
