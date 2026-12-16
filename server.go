@@ -80,7 +80,7 @@ func prepareAPI(dbw db.DB, serverMode config.ServerMode) (api.API, error) {
 	// NOTE: change in future if API gets new version
 	api, err := apiv1.NewAPIv1Wrapper(dbw, serverMode)
 	if err != nil {
-		return nil, fmt.Errorf("failed to prepare API: %w")
+		return nil, fmt.Errorf("failed to prepare api: %w", err)
 	}
 	return api, nil
 }
