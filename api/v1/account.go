@@ -101,3 +101,94 @@ func (w *AccountWrapper) GetById(g *gin.Context) {
 		Email: acc.Email,
 	})
 }
+
+type RequestAccountModify struct {
+	Role         entities.AccountRole `json:"role"`
+	Name         string               `json:"name"`
+	EmailAddress string               `json:"email" binding:"omitempty,email"`
+	Password     string               `json:"password"`
+}
+
+func (w *AccountWrapper) Modify(g *gin.Context) {
+	actorId, ok := g.Request.Context().Value("account_id").(string)
+	if !ok {
+		g.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to extract role from context"))
+		return
+	}
+
+	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
+	if !ok {
+		g.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to extract role from context"))
+		return
+	}
+
+	targetId := g.Param("id")
+	if targetId == "" {
+		g.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	var body RequestAccountModify
+	if err := g.ShouldBindBodyWithJSON(&body); err != nil {
+		g.AbortWithError(http.StatusBadRequest, err)
+		return
+	}
+
+	// Actor cannot modify their own role
+	if actorId == targetId && body.Role != "" {
+		g.AbortWithStatus(http.StatusForbidden)
+		return
+	} else {
+		targetAcc, err := w.dbw.Accounts().GetById(g.Request.Context(), targetId)
+		if err != nil {
+			g.AbortWithStatus(http.StatusNotFound)
+			return
+		}
+
+		if !authenticateRole(actorRole, targetAcc.Role, entities.AccountRoleStudent) {
+			g.AbortWithStatus(http.StatusForbidden)
+			return
+		}
+
+		// Checking if actor can set provided role
+		if body.Role != "" && !authenticateRole(actorRole, body.Role, actorRole) {
+			g.AbortWithStatus(http.StatusForbidden)
+			return
+		}
+	}
+
+	// Check if provided email is not already taken
+	if body.EmailAddress != "" {
+		if _, err := w.dbw.Accounts().GetByEmail(g.Request.Context(), body.EmailAddress); err == nil {
+			g.AbortWithStatus(http.StatusConflict)
+			return
+		}
+	}
+
+	var passhash []byte
+
+	// Hash password if it is presented
+	if body.Password != "" {
+		var err error
+		passhash, err = cryptohelpers.HashPassword(body.Password)
+		if err != nil {
+			g.AbortWithError(http.StatusInternalServerError, err)
+			return
+		}
+	}
+
+	acc := entities.Account{
+		Id:           targetId,
+		Role:         body.Role,
+		Name:         body.Name,
+		Email:        body.EmailAddress,
+		PasswordHash: passhash,
+	}
+
+	err := w.dbw.Accounts().Modify(g.Request.Context(), &acc)
+	if err != nil {
+		g.AbortWithError(http.StatusInternalServerError, err)
+	}
+
+	g.Status(http.StatusNoContent)
+}
