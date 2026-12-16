@@ -1,14 +1,14 @@
-from uuid import uuid4
-import httpx
 from tests.helpers.asserts import assert_error
+from tests.helpers.factories import randw
+import httpx
 import pytest
 
 def test_account_add_success(admin_client: httpx.Client):
     acc = {
         "role": "student",
-        "name": f"john {uuid4().hex[:8]}",
-        "email": f"{uuid4().hex[:8]}@example.com",
-        "password": uuid4().hex[:8],
+        "name": f"john {randw()}",
+        "email": f"{randw()}@example.com",
+        "password": randw(),
     }
     resp = admin_client.put("/api/v1/account/add", json=acc)
     
@@ -18,13 +18,13 @@ def test_account_add_success(admin_client: httpx.Client):
     assert isinstance(body["account_id"], str) and body["account_id"]
 
 @pytest.mark.parametrize("role,name,email,password,status", [
-    ("", uuid4().hex[:8], f"{uuid4().hex[:8]}@example.com", uuid4().hex[:8], 400),
-    ("student", "", f"{uuid4().hex[:8]}@example.com", uuid4().hex[:8], 400),
-    ("student", uuid4().hex[:8], "", uuid4().hex[:8], 400),
-    ("student", uuid4().hex[:8], f"{uuid4().hex[:8]}@example.com", "", 400),
-    ("student", uuid4().hex[:8], uuid4().hex[:8], uuid4().hex[:8], 400),
-    ("administrator", uuid4().hex[:8], f"{uuid4().hex[:8]}@example.com", uuid4().hex[:8], 403),
-    ("student", uuid4().hex[:8], "alice@example.com", uuid4().hex[:8], 409),
+    ("", randw(), f"{randw()}@example.com", randw(), 400),
+    ("student", "", f"{randw()}@example.com", randw(), 400),
+    ("student", randw(), "", randw(), 400),
+    ("student", randw(), f"{randw()}@example.com", "", 400),
+    ("student", randw(), randw(), randw(), 400),
+    ("administrator", randw(), f"{randw()}@example.com", randw(), 403),
+    ("student", randw(), "alice@example.com", randw(), 409),
 ], ids=["empty_role", "empty_name", "empty_email", "empty_password", "invalid_email", "unauthorized_operation", "already_taken_email"])
 def test_account_add_failure(admin_client: httpx.Client, role, name, email, password, status):
     acc = {

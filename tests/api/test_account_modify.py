@@ -1,8 +1,6 @@
-from tests.helpers.factories import randw
-from tests.helpers.factories import *
-from uuid import uuid4
-import httpx
 from tests.helpers.asserts import assert_error
+from tests.helpers.factories import *
+import httpx
 import pytest
 
 @pytest.mark.parametrize(
