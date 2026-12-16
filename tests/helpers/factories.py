@@ -7,7 +7,7 @@ import pytest
 def rand_acc(admin_client: httpx.Client, role: str = "student") -> dict:
     acc = {
         "role": role,
-        "name": f"John {uuid4().hex[:8]}",
+        "name": f"john {uuid4().hex[:8]}",
         "email": f"{uuid4().hex[:8]}@example.com",
         "password": uuid4().hex[:8],
     }

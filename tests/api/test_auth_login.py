@@ -1,5 +1,4 @@
 from tests.helpers.asserts import assert_error
-import os
 import httpx
 import pytest
 
