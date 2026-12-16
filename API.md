@@ -439,28 +439,6 @@ none
 student+
 ```
 
-<!-- TODO: Add filters and sorting -->
-- Get accounts (paged)
-
-```
-/api/v1/account/get/paged?page_number={int}&page_size={int} GET
----
-none
----
-{
-    "accounts": array[{
-        "id": string,
-        "role": string,
-        "name": string,
-        "email_address": string
-    }],
-    "current_page": int,
-    "total_pages": int
-}
----
-student+
-```
-
 - Modify account
 
 ```
