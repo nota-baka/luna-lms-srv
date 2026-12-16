@@ -430,7 +430,11 @@ Account can create only accounts with lower role. In other worlds, moderators ca
 ---
 none
 ---
-none
+{
+    "role": string,
+    "name": string,
+    "email_address": string
+}
 ---
 student+
 ```
@@ -444,10 +448,14 @@ student+
 none
 ---
 {
-    "id": string,
-    "role": string,
-    "name": string,
-    "email_address": string
+    "accounts": array[{
+        "id": string,
+        "role": string,
+        "name": string,
+        "email_address": string
+    }],
+    "current_page": int,
+    "total_pages": int
 }
 ---
 student+
