@@ -2,6 +2,7 @@ import httpx
 from uuid import uuid4
 from tests.conftest import admin_client
 import pytest
+from collections.abc import Callable
 
 @pytest.fixture
 def rand_acc(admin_client: httpx.Client, role: str = "student") -> dict:
@@ -35,3 +36,21 @@ def rand_cookies(base_url: str, rand_acc: dict, timeout: float = 10.0) -> httpx.
 def rand_client(base_url: str, rand_cookies: httpx.Cookies, timeout: float = 10.0):
     with httpx.Client(base_url=base_url, cookies=rand_cookies, timeout=timeout,) as client:
         yield client    
+
+@pytest.fixture
+def make_acc(admin_client: httpx.Client) -> Callable[[str], dict]:
+    def _create_acc(role: str = "student") -> dict:
+        acc = {
+            "role": role,
+            "name": f"john {uuid4().hex[:8]}",
+            "email": f"{uuid4().hex[:8]}@example.com",
+            "password": uuid4().hex[:8],
+        }
+        resp = admin_client.put("/api/v1/account/add", json=acc)
+        resp.raise_for_status()
+
+        data = resp.json()
+        acc["id"] = data["account_id"]
+        return acc
+
+    return _create_acc
