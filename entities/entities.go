@@ -48,7 +48,7 @@ type Course struct {
 	Title       string    `db:"title"`
 	Description string    `db:"description"`
 	Keywords    []string  `db:"keywords"`
-	Startsat    time.Time `db:"starts_at"`
-	Endsat      time.Time `db:"ends_at"`
+	StartsAt    time.Time `db:"starts_at"`
+	EndsAt      time.Time `db:"ends_at"`
 	Managers    []string  `db:"managers"`
 }
