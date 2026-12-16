@@ -12,6 +12,7 @@ type APIv1Wrapper struct {
 	dbw            db.DB
 	srvWrapper     *SrvWrapper
 	authWrapper    *AuthWrapper
+	accountWrapper *AccountWrapper
 	midwareWrapper *MiddlewareWrapper
 }
 
@@ -23,6 +24,10 @@ func (w *APIv1Wrapper) Auth() api.Auth {
 	return w.authWrapper
 }
 
+func (w *APIv1Wrapper) Account() api.Account {
+	return w.accountWrapper
+}
+
 func (w *APIv1Wrapper) Middleware() api.Middleware {
 	return w.midwareWrapper
 }
@@ -30,7 +35,7 @@ func (w *APIv1Wrapper) Middleware() api.Middleware {
 // NewAPIv1Wrapper creates new APIv1 handler with provided database wrapper
 func NewAPIv1Wrapper(dbw db.DB, serverMode config.ServerMode) (*APIv1Wrapper, error) {
 	if dbw == nil {
-		return nil, errors.New("failed to create APIv1 wrapper: provided with nil")
+		return nil, errors.New("failed to create apiv1 wrapper: provided with nil")
 	}
 
 	debugMode := serverMode == config.ServerModeDebug
@@ -39,5 +44,6 @@ func NewAPIv1Wrapper(dbw db.DB, serverMode config.ServerMode) (*APIv1Wrapper, er
 		dbw:            dbw,
 		srvWrapper:     &SrvWrapper{dbw: dbw, debugMode: debugMode},
 		authWrapper:    &AuthWrapper{dbw: dbw, debugMode: debugMode},
+		accountWrapper: &AccountWrapper{dbw: dbw, debugMode: debugMode},
 		midwareWrapper: &MiddlewareWrapper{dbw: dbw, debugMode: debugMode}}, nil
 }
