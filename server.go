@@ -119,6 +119,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			acc.PUT("/add", apiw.Account().Add)
 			acc.GET("/:id/get", apiw.Account().GetById)
 			acc.PATCH("/:id/modify", apiw.Account().Modify)
+			acc.DELETE("/:id/remove", apiw.Account().Remove)
 		}
 	}
 

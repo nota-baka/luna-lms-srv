@@ -192,3 +192,35 @@ func (w *AccountWrapper) Modify(g *gin.Context) {
 
 	g.Status(http.StatusNoContent)
 }
+
+func (w *AccountWrapper) Remove(g *gin.Context) {
+	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
+	if !ok {
+		g.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to extract role from context"))
+		return
+	}
+
+	targetId := g.Param("id")
+	if targetId == "" {
+		g.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+
+	targetAcc, err := w.dbw.Accounts().GetById(g.Request.Context(), targetId)
+	if err != nil {
+		g.AbortWithError(http.StatusNotFound, err)
+		return
+	}
+
+	if !authenticateRole(actorRole, targetAcc.Role, entities.AccountRoleModerator) {
+		g.AbortWithStatus(http.StatusForbidden)
+		return
+	}
+
+	if err := w.dbw.Accounts().RemoveById(g.Request.Context(), targetId); err != nil {
+		g.AbortWithError(http.StatusInternalServerError, err)
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}
