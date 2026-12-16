@@ -23,7 +23,7 @@ def test_account_add_success(admin_client: httpx.Client):
     ("student", uuid4().hex[:8], "", uuid4().hex[:8], 400),
     ("student", uuid4().hex[:8], f"{uuid4().hex[:8]}@example.com", "", 400),
     ("student", uuid4().hex[:8], uuid4().hex[:8], uuid4().hex[:8], 400),
-    ("administrator", uuid4().hex[:8], f"{uuid4().hex[:8]}@example.com", uuid4().hex[:8], 401),
+    ("administrator", uuid4().hex[:8], f"{uuid4().hex[:8]}@example.com", uuid4().hex[:8], 403),
     ("student", uuid4().hex[:8], "alice@example.com", uuid4().hex[:8], 409),
 ], ids=["empty_role", "empty_name", "empty_email", "empty_password", "invalid_email", "unauthorized_operation", "already_taken_email"])
 def test_account_add_failure(admin_client: httpx.Client, role, name, email, password, status):
