@@ -37,7 +37,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	server := prepareServer(&conf.Server, apiw)
+	server := prepareServer(&conf.Server, apiw, dbw)
 
 	// TODO: add support for SSL/TLS
 	err = server.ListenAndServe()
@@ -85,7 +85,7 @@ func prepareAPI(dbw db.DB, serverMode config.ServerMode) (api.API, error) {
 	return api, nil
 }
 
-func prepareServer(c *config.ServerConfig, apiw api.API) *http.Server {
+func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server {
 	g := gin.Default()
 
 	// TODO: Rewrite to not use hard-coded values
@@ -98,7 +98,6 @@ func prepareServer(c *config.ServerConfig, apiw api.API) *http.Server {
 		MaxAge:           12 * time.Hour,
 	}))
 
-	// TODO: remake to not rely only on PostgreSQL middleware
 	// /api
 	api := g.Group("/api")
 	{
@@ -113,6 +112,11 @@ func prepareServer(c *config.ServerConfig, apiw api.API) *http.Server {
 			auth := v1.Group("/auth")
 			auth.POST("/login", apiw.Auth().Login)
 			auth.POST("/logout", apiw.Middleware().Authenticator(), apiw.Auth().Logout)
+
+			// /api/v1/account
+			acc := v1.Group("/account")
+			acc.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
+			acc.PUT("/add", apiw.Account().Add)
 		}
 	}
 
