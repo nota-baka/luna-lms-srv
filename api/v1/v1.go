@@ -13,6 +13,7 @@ type APIv1Wrapper struct {
 	srvWrapper     *SrvWrapper
 	authWrapper    *AuthWrapper
 	accountWrapper *AccountWrapper
+	courseWrapper  *CourseWrapper
 	midwareWrapper *MiddlewareWrapper
 }
 
@@ -26,6 +27,10 @@ func (w *APIv1Wrapper) Auth() api.Auth {
 
 func (w *APIv1Wrapper) Account() api.Account {
 	return w.accountWrapper
+}
+
+func (w *APIv1Wrapper) Course() api.Course {
+	return w.courseWrapper
 }
 
 func (w *APIv1Wrapper) Middleware() api.Middleware {

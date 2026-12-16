@@ -16,19 +16,19 @@ type Auth interface {
 	SetupTOTPConfirm(g *gin.Context)
 }
 
-type Course interface {
-	GetPaged(g *gin.Context)
-	Add(g *gin.Context)
-	Modify(g *gin.Context)
-	Remove(g *gin.Context)
-	//Restore(g *gin.Context)
-}
-
 type Account interface {
 	Add(g *gin.Context)
 	GetById(g *gin.Context)
 	Modify(g *gin.Context)
 	Remove(g *gin.Context)
+	//Restore(g *gin.Context)
+}
+
+type Course interface {
+	Add(g *gin.Context)
+	// GetPaged(g *gin.Context)
+	// Modify(g *gin.Context)
+	// Remove(g *gin.Context)
 	//Restore(g *gin.Context)
 }
 
@@ -40,5 +40,6 @@ type API interface {
 	Srv() Srv
 	Auth() Auth
 	Account() Account
+	Course() Course
 	Middleware() Middleware
 }
