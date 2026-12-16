@@ -121,3 +121,37 @@ func (w *AccountsWrapper) RemoveById(c context.Context, id string) error {
 	}
 	return nil
 }
+
+func (w *AccountsWrapper) Exist(c context.Context, ids []string, filterRole entities.AccountRole) error {
+	q := tx.Q(c, w.dbPool)
+
+	if len(ids) == 0 {
+		return nil
+	}
+
+	// TODO: rewrite all queries like that:
+	const query = `
+		WITH ids AS (
+			SELECT DISTINCT x::text AS id
+			FROM unnest($1::text[]) AS x
+		)
+		SELECT COUNT(*) = (SELECT COUNT(*) FROM ids)
+		FROM accounts AS a
+		JOIN ids AS i ON a.id = i.id
+		WHERE ($2 = '' OR a.role = $2)
+	`
+
+	var allMatch bool
+	if err := q.QueryRow(c, query, ids, filterRole).Scan(&allMatch); err != nil {
+		return fmt.Errorf("failed to check account existence: %w", err)
+	}
+
+	if !allMatch {
+		if filterRole != "" {
+			return fmt.Errorf("one or more accounts do not exist or do not have role %q", filterRole)
+		}
+		return fmt.Errorf("one or more accounts do not exist")
+	}
+
+	return nil
+}
