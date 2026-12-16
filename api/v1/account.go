@@ -44,7 +44,7 @@ func (w *AccountWrapper) Add(g *gin.Context) {
 
 	// TODO: Make minimal required role be passed from separate middleware
 	if !authenticateRole(actorRole, body.Role, entities.AccountRoleModerator) {
-		g.AbortWithStatus(http.StatusUnauthorized)
+		g.AbortWithStatus(http.StatusForbidden)
 		return
 	}
 
