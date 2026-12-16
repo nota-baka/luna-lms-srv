@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"Luna.LMS/server/db"
+	"Luna.LMS/server/db/postgres/middleware"
+	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -41,6 +43,10 @@ func (w *PostgresWrapper) Devices() db.Devices {
 
 func (w *PostgresWrapper) Courses() db.Courses {
 	return w.coursesWrapper
+}
+
+func (w *PostgresWrapper) TxMiddleware() gin.HandlerFunc {
+	return middleware.WrapTx(w.dbPool)
 }
 
 // NewPostgresWrapperFromCfg creates new PostgreSQL handler based on configuration

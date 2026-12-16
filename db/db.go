@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"Luna.LMS/server/entities"
+	"github.com/gin-gonic/gin"
 )
 
 type Accounts interface {
@@ -51,4 +52,5 @@ type DB interface {
 	Devices() Devices
 	Courses() Courses
 	Close() error
+	TxMiddleware() gin.HandlerFunc
 }
