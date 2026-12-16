@@ -117,6 +117,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			acc := v1.Group("/account")
 			acc.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
 			acc.PUT("/add", apiw.Account().Add)
+			acc.GET("/:id/get", apiw.Account().GetById)
 		}
 	}
 

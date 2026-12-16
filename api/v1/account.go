@@ -87,7 +87,7 @@ type ResponseAccountGeyById struct {
 }
 
 func (w *AccountWrapper) GetById(g *gin.Context) {
-	accId := g.Param(":id")
+	accId := g.Param("id")
 
 	acc, err := w.dbw.Accounts().GetById(g.Request.Context(), accId)
 	if err != nil {
