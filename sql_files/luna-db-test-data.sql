@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict fc9tnkTbL4E5sJZE01O5wMyud9k8NtgULE3cunJvNCxi4ED77fM8b0DeJ2MP2Cb
+\restrict JRbwYXcvxkOZdBADcQsbAMwHjHb3859tlwAk5tBihinHr76Ipd8hYrmTPQaxwzB
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -25,6 +25,7 @@ SET row_security = off;
 
 COPY public.accounts (id, role, name, email_address, password_hash) FROM stdin;
 01a22828-049b-7cd8-b20e-ac217207a763	student	Alice	alice@example.com	\\x2432612431322431624156677073732f36714947474774446252664b65365374737a6562346a78667942453838686c4c6332343230526458434e7432
+01a27dbe-c003-754d-93d5-ce4feca57846	administrator	admin	admin@example.com	\\x24326124313024442f3848446d61685762557971776664524e4f625375416b62694a47324a77383575374a4b67556c66773649735a414737582f5061
 \.
 
 
@@ -163,5 +164,5 @@ COPY public.tasks_sessions (id, task_id, account_id, started_at, ended_at) FROM 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict fc9tnkTbL4E5sJZE01O5wMyud9k8NtgULE3cunJvNCxi4ED77fM8b0DeJ2MP2Cb
+\unrestrict JRbwYXcvxkOZdBADcQsbAMwHjHb3859tlwAk5tBihinHr76Ipd8hYrmTPQaxwzB
 
