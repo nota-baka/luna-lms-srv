@@ -54,3 +54,6 @@ def make_acc(admin_client: httpx.Client) -> Callable[[str], dict]:
         return acc
 
     return _create_acc
+
+def randw(len: int = 8):
+    return uuid4().hex[:8]
