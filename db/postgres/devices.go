@@ -17,17 +17,30 @@ type DevicesWrapper struct {
 
 func (w *DevicesWrapper) Add(c context.Context, dev *entities.Device) error {
 	q := tx.Q(c, w.dbPool)
-	_, err := q.Exec(c, "INSERT INTO devices (id, account_id, last_online_at, session_token_hash, session_expires_at) VALUES ($1, $2, $3, $4, $5)",
-		dev.Id, dev.AccountId, dev.LastOnlineAt, dev.TokenHash, dev.TokenExpiresAt)
+
+	const query = `
+		INSERT INTO devices (id, account_id, last_online_at, session_token_hash, session_expires_at)
+		VALUES ($1, $2, $3, $4, $5)
+	`
+
+	_, err := q.Exec(c, query, dev.Id, dev.AccountId, dev.LastOnlineAt, dev.TokenHash, dev.TokenExpiresAt)
 	if err != nil {
 		return fmt.Errorf("failed to add device: %w", err)
 	}
+
 	return nil
 }
 
 func (w *DevicesWrapper) GetById(c context.Context, id string) (*entities.Device, error) {
 	q := tx.Q(c, w.dbPool)
-	rows, err := q.Query(c, "SELECT id, account_id, last_online_at, session_token_hash, session_expires_at FROM devices WHERE id = $1", id)
+
+	const query = `
+		SELECT id, account_id, last_online_at, session_token_hash, session_expires_at
+		FROM devices
+		WHERE id = $1
+	`
+
+	rows, err := q.Query(c, query, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get device by id: %w", err)
 	}
@@ -42,7 +55,15 @@ func (w *DevicesWrapper) GetById(c context.Context, id string) (*entities.Device
 
 func (w *DevicesWrapper) GetByAccountId(c context.Context, id string) ([]entities.Device, error) {
 	q := tx.Q(c, w.dbPool)
-	rows, err := q.Query(c, "SELECT d.id, d.account_id, d.last_online_at, d.session_token_hash, d.session_expires_at FROM devices AS d JOIN accounts AS a ON a.id = d.account_id WHERE a.id = $1", id)
+
+	const query = `
+		SELECT d.id, d.account_id, d.last_online_at, d.session_token_hash, d.session_expires_at
+		FROM devices AS d
+		JOIN accounts AS a ON a.id = d.account_id
+		WHERE a.id = $1
+	`
+
+	rows, err := q.Query(c, query, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get devices by account id: %w", err)
 	}
@@ -83,7 +104,9 @@ func (w *DevicesWrapper) Modify(c context.Context, dev *entities.Device) error {
 	}
 
 	query := fmt.Sprintf(
-		"UPDATE devices SET %s WHERE id = $1",
+		`UPDATE devices
+		SET %s
+		WHERE id = $1`,
 		strings.Join(clauses, ", "),
 	)
 
@@ -98,9 +121,17 @@ func (w *DevicesWrapper) Modify(c context.Context, dev *entities.Device) error {
 
 func (w *DevicesWrapper) RemoveById(c context.Context, id string) error {
 	q := tx.Q(c, w.dbPool)
-	_, err := q.Exec(c, "DELETE FROM devices WHERE id = $1", id)
+
+	const query = `
+		DELETE
+		FROM devices
+		WHERE id = $1
+	`
+
+	_, err := q.Exec(c, query, id)
 	if err != nil {
 		return fmt.Errorf("failed to remove device by id: %w", err)
 	}
+
 	return nil
 }

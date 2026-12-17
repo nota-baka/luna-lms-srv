@@ -17,7 +17,13 @@ type TOTPsAttemptsWrapper struct {
 
 func (w *TOTPsAttemptsWrapper) Add(c context.Context, attempt *entities.TOTPAttempt) error {
 	q := tx.Q(c, w.dbPool)
-	_, err := q.Exec(c, "INSERT INTO accounts_totp_attempts (id, account_id, expires_at) VALUES ($1, $2, $3)", attempt.Id, attempt.AccountId, attempt.ExpiresAt)
+
+	const query = `
+		INSERT INTO accounts_totp_attempts (id, account_id, expires_at)
+		VALUES ($1, $2, $3)
+	`
+
+	_, err := q.Exec(c, query, attempt.Id, attempt.AccountId, attempt.ExpiresAt)
 	if err != nil {
 		return fmt.Errorf("failed to add totp attempt: %w", err)
 	}
@@ -27,7 +33,14 @@ func (w *TOTPsAttemptsWrapper) Add(c context.Context, attempt *entities.TOTPAtte
 
 func (w *TOTPsAttemptsWrapper) GetById(c context.Context, id string) (*entities.TOTPAttempt, error) {
 	q := tx.Q(c, w.dbPool)
-	rows, err := q.Query(c, "SELECT id, account_id, expires_at FROM accounts_totp_attempts WHERE id = $1", id)
+
+	const query = `
+		SELECT id, account_id, expires_at
+		FROM accounts_totp_attempts
+		WHERE id = $1
+	`
+
+	rows, err := q.Query(c, query, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get totp attempt by id: %w", err)
 	}
@@ -63,7 +76,9 @@ func (w *TOTPsAttemptsWrapper) Modify(c context.Context, attempt *entities.TOTPA
 	}
 
 	query := fmt.Sprintf(
-		"UPDATE accounts_totp_attempts SET %s WHERE id = $1",
+		`UPDATE accounts_totp_attempts
+		SET %s
+		WHERE id = $1`,
 		strings.Join(clauses, ", "),
 	)
 
@@ -78,7 +93,14 @@ func (w *TOTPsAttemptsWrapper) Modify(c context.Context, attempt *entities.TOTPA
 
 func (w *TOTPsAttemptsWrapper) RemoveById(c context.Context, id string) error {
 	q := tx.Q(c, w.dbPool)
-	_, err := q.Exec(c, "DELETE FROM accounts_totp_attempts WHERE id = $1", id)
+
+	const query = `
+		DELETE
+		FROM accounts_totp_attempts
+		WHERE id = $1
+	`
+
+	_, err := q.Exec(c, query, id)
 	if err != nil {
 		return fmt.Errorf("failed to remove totp attempt by id: %w", err)
 	}

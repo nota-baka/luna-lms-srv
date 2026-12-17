@@ -17,8 +17,13 @@ type CoursesWrapper struct {
 
 func (w *CoursesWrapper) Add(c context.Context, crs *entities.Course) error {
 	q := tx.Q(c, w.dbPool)
-	_, err := q.Exec(c, "INSERT INTO courses (id, title, description, keywords, starts_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6)",
-		crs.Id, crs.Title, crs.Description, crs.Keywords, crs.StartsAt, toTimestamptz(crs.EndsAt))
+
+	const query = `
+		INSERT INTO courses (id, title, description, keywords, starts_at, ends_at)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`
+
+	_, err := q.Exec(c, query, crs.Id, crs.Title, crs.Description, crs.Keywords, crs.StartsAt, toTimestamptz(crs.EndsAt))
 	if err != nil {
 		return fmt.Errorf("failed to add course: %w", err)
 	}
@@ -76,8 +81,17 @@ func (w *CoursesWrapper) GetById(c context.Context, id string) (entities.Course,
 
 func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pageSize int) ([]entities.Course, int, error) {
 	q := tx.Q(c, w.dbPool)
-	rows, err := q.Query(c, "SELECT c.id, c.title, c.description, c.keywords, c.starts_at, c.ends_at FROM courses AS c JOIN courses_participants AS p ON c.id = p.course_id WHERE p.account_id = $1 ORDER BY c.starts_at DESC LIMIT $2 OFFSET $3",
-		accId, page, pageSize)
+
+	const query = `
+		SELECT c.id, c.title, c.description, c.keywords, c.starts_at, c.ends_at
+		FROM courses AS c
+		JOIN courses_participants AS p ON c.id = p.course_id
+		WHERE p.account_id = $1
+		ORDER BY c.starts_at DESC
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := q.Query(c, query, accId, page, pageSize)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get courses paged: %w", err)
 	}
@@ -87,8 +101,15 @@ func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pag
 		return nil, 0, fmt.Errorf("failed to get courses paged: %w", err)
 	}
 
+	const query2 = `
+		SELECT COUNT(*) AS total_count
+		FROM courses as c
+		JOIN courses_participants AS p ON c.id = p.course_id
+		WHERE p.account_id = $1	
+	`
+
 	var totalCount int
-	err = q.QueryRow(c, "SELECT COUNT(*) AS total_count FROM courses as c JOIN courses_participants AS p ON c.id = p.course_id WHERE p.account_id = $1", accId).Scan(&totalCount)
+	err = q.QueryRow(c, query2, accId).Scan(&totalCount)
 	if err != nil {
 		return nil, 0, fmt.Errorf("Failed to count course number: %w", err)
 	}
@@ -133,7 +154,9 @@ func (w *CoursesWrapper) Modify(c context.Context, crs *entities.Course) error {
 	q := tx.Q(c, w.dbPool)
 	if len(clauses) != 0 {
 		query := fmt.Sprintf(
-			"UPDATE courses SET %s WHERE id = $1",
+			`UPDATE courses
+			SET %s
+			WHERE id = $1`,
 			strings.Join(clauses, ", "),
 		)
 
@@ -145,7 +168,13 @@ func (w *CoursesWrapper) Modify(c context.Context, crs *entities.Course) error {
 
 	if len(crs.Managers) != 0 {
 		// TODO: optimise to now redelete and recopy overlapping managers
-		_, err := q.Exec(c, "DELETE FROM courses_managers WHERE course_id = $1", crs.Id)
+		const query = `
+			DELETE
+			FROM courses_managers
+			WHERE course_id = $1
+		`
+
+		_, err := q.Exec(c, query, crs.Id)
 		if err != nil {
 			return fmt.Errorf("failed to modify course managers: %w", err)
 		}
@@ -168,7 +197,14 @@ func (w *CoursesWrapper) Modify(c context.Context, crs *entities.Course) error {
 
 func (w *CoursesWrapper) Remove(c context.Context, id string) error {
 	q := tx.Q(c, w.dbPool)
-	_, err := q.Exec(c, "DELETE FROM courses WHERE id = $1", id)
+
+	const query = `
+		DELETE
+		FROM courses
+		WHERE id = $1
+	`
+
+	_, err := q.Exec(c, query, id)
 	if err != nil {
 		return fmt.Errorf("failed to remove course: %w", err)
 	}
