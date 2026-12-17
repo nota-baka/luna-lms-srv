@@ -132,13 +132,13 @@ func (w *AccountsWrapper) Exist(c context.Context, ids []string, filterRole enti
 	// TODO: rewrite all queries like that:
 	const query = `
 		WITH ids AS (
-			SELECT DISTINCT x::text AS id
-			FROM unnest($1::text[]) AS x
+			SELECT DISTINCT x::uuid AS id
+			FROM unnest($1::uuid[]) AS x
 		)
 		SELECT COUNT(*) = (SELECT COUNT(*) FROM ids)
 		FROM accounts AS a
 		JOIN ids AS i ON a.id = i.id
-		WHERE ($2 = '' OR a.role = $2)
+		WHERE ($2 = '' OR a.role = NULLIF($2, '')::account_role)
 	`
 
 	var allMatch bool
