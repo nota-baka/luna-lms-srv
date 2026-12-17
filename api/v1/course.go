@@ -21,7 +21,7 @@ type RequestCourseAdd struct {
 	Description string    `json:"description" binding:"required"`
 	Keywords    []string  `json:"keywords" binding:"required"`
 	StartsAt    time.Time `json:"starts_at" binding:"required"`
-	EndsAt      time.Time `json:"ends_at" binding:"required_with=StartsAt"`
+	EndsAt      time.Time `json:"ends_at"`
 	Managers    []string  `json:"course_managers"`
 }
 
@@ -37,7 +37,7 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 	}
 
 	// TODO: Make minimal required role be passed from separate middleware
-	if !authenticateRole(actorRole, actorRole, entities.AccountRoleModerator) {
+	if !authenticateRole(actorRole, entities.AccountRoleCourseManager, entities.AccountRoleModerator) {
 		g.AbortWithStatus(http.StatusForbidden)
 		return
 	}
@@ -50,8 +50,8 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 	}
 
 	// Check if start and end time make sense
-	if body.StartsAt.Before(time.Now()) || body.EndsAt.Before(body.StartsAt.Add(time.Minute*5)) {
-		g.AbortWithStatus(http.StatusBadRequest)
+	if body.StartsAt.Before(time.Now()) || (!body.EndsAt.IsZero() && body.EndsAt.Before(body.StartsAt.Add(time.Minute*5))) {
+		g.AbortWithError(http.StatusBadRequest, fmt.Errorf("invalid time range: %q - %q", body.StartsAt, body.EndsAt))
 		return
 	}
 
@@ -77,4 +77,45 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 	}
 
 	g.JSON(http.StatusOK, ResponseCourseAdd{CourseId: crs.Id})
+}
+
+type ResponseCourseGetById struct {
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	Keywords    []string  `json:"keywords"`
+	StartsAt    time.Time `json:"starts_at"`
+	EndsAt      time.Time `json:"ends_at"`
+	Managers    []string  `json:"course_managers"`
+}
+
+func (w *CourseWrapper) GetById(g *gin.Context) {
+	actorId, ok := g.Request.Context().Value("account_id").(string)
+	if !ok {
+		g.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to extract actor id from context"))
+		return
+	}
+
+	crsId := g.Param("id")
+
+	// Check if actor is allowed to get course details
+	_, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
+	if err != nil { // Actor is neither course participant nor manager
+		g.AbortWithError(http.StatusForbidden, err)
+		return
+	}
+
+	crs, err := w.dbw.Courses().GetById(g.Request.Context(), crsId)
+	if err != nil {
+		g.AbortWithError(http.StatusNotFound, err)
+		return
+	}
+
+	g.JSON(http.StatusOK, ResponseCourseGetById{
+		Title:       crs.Title,
+		Description: crs.Description,
+		Keywords:    crs.Keywords,
+		StartsAt:    crs.StartsAt,
+		EndsAt:      crs.EndsAt,
+		Managers:    crs.Managers,
+	})
 }
