@@ -40,10 +40,44 @@ func (w *CoursesWrapper) Add(c context.Context, crs *entities.Course) error {
 	return nil
 }
 
-func (w *CoursesWrapper) GetPaged(c context.Context, acc_id string, page int, pageSize int) ([]entities.Course, int, error) {
+func (w *CoursesWrapper) GetById(c context.Context, id string) (entities.Course, error) {
+	q := tx.Q(c, w.dbPool)
+
+	const query = `
+		SELECT
+			c.id,
+			c.title,
+			c.description,
+			c.keywords,
+			c.starts_at,
+			c.ends_at,
+			COALESCE(
+				ARRAY_AGG(cm.account_id) FILTER (WHERE cm.account_id IS NOT NULL),
+				'{}'::text[]
+			) AS managers
+		FROM courses c
+		LEFT JOIN course_managers cm ON cm.course_id = c.id
+		WHERE c.id = $1
+		GROUP BY c.id, c.title, c.description, c.keywords, c.starts_at, c.ends_at
+	`
+
+	rows, err := q.Query(c, query, id)
+	if err != nil {
+		return entities.Course{}, fmt.Errorf("failed to get course by id: %w", err)
+	}
+
+	crs, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.Course])
+	if err != nil {
+		return entities.Course{}, fmt.Errorf("failed to get course by id: %w", err)
+	}
+
+	return crs, nil
+}
+
+func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pageSize int) ([]entities.Course, int, error) {
 	q := tx.Q(c, w.dbPool)
 	rows, err := q.Query(c, "SELECT c.id, c.title, c.description, c.keywords, c.starts_at, c.ends_at FROM courses AS c JOIN courses_participants AS p ON c.id = p.course_id WHERE p.account_id = $1 ORDER BY c.starts_at DESC LIMIT $2 OFFSET $3",
-		acc_id, page, pageSize)
+		accId, page, pageSize)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get courses paged: %w", err)
 	}
@@ -54,7 +88,7 @@ func (w *CoursesWrapper) GetPaged(c context.Context, acc_id string, page int, pa
 	}
 
 	var totalCount int
-	err = q.QueryRow(c, "SELECT COUNT(*) AS total_count FROM courses as c JOIN courses_participants AS p ON c.id = p.course_id WHERE p.account_id = $1", acc_id).Scan(&totalCount)
+	err = q.QueryRow(c, "SELECT COUNT(*) AS total_count FROM courses as c JOIN courses_participants AS p ON c.id = p.course_id WHERE p.account_id = $1", accId).Scan(&totalCount)
 	if err != nil {
 		return nil, 0, fmt.Errorf("Failed to count course number: %w", err)
 	}
@@ -140,4 +174,36 @@ func (w *CoursesWrapper) Remove(c context.Context, id string) error {
 	}
 
 	return nil
+}
+
+func (w *CoursesWrapper) AccountStatus(c context.Context, crsId string, accId string) (entities.AccountRole, error) {
+	q := tx.Q(c, w.dbPool)
+
+	const query = `
+		SELECT CASE
+			WHEN EXISTS (
+				SELECT 1
+				FROM courses_participants
+				WHERE course_id = $1 AND account_id = $2
+			) THEN 1
+			WHEN EXISTS (
+				SELECT 1
+				FROM course_managers
+				WHERE course_id = $1 AND accounts_id = $2
+			) THEN 2
+			ELSE 0
+		END
+	`
+
+	var status int
+	err := q.QueryRow(c, query, crsId, accId).Scan(&status)
+	if err != nil {
+		return entities.AccountRoleUndefined, fmt.Errorf("failed to find account in course relations: %w", err)
+	}
+
+	if status == 1 {
+		return entities.AccountRoleStudent, nil
+	}
+
+	return entities.AccountRoleCourseManager, nil
 }

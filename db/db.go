@@ -42,9 +42,12 @@ type Devices interface {
 
 type Courses interface {
 	Add(c context.Context, crs *entities.Course) error
-	GetPaged(c context.Context, acc_id string, page int, pageSize int) ([]entities.Course, int, error)
+	GetById(c context.Context, id string) (entities.Course, error)
+	GetPaged(c context.Context, accId string, page int, pageSize int) ([]entities.Course, int, error)
 	Modify(c context.Context, crs *entities.Course) error
 	Remove(c context.Context, id string) error
+
+	AccountStatus(c context.Context, crsId string, accId string) (entities.AccountRole, error)
 }
 
 type DB interface {
