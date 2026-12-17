@@ -154,11 +154,11 @@ student
 ---
 {
     "title": string,
-    "description": string,              // Optional
-    "keywords": array[string],          // Optional
+    "description": string,
+    "keywords": array[string],
     "starts_at": string,
     "ends_at": string,                  // Optional
-    "course_maangers": array[string]    // Optional
+    "course_managers": array[string]    // Optional
 }
 ---
 {
@@ -167,6 +167,53 @@ student
 ---
 moderator+
 ```
+
+- Get course details by ID
+
+```
+/api/v1/course/{id}/get GET
+---
+none
+---
+{
+    "title": string,
+    "description": string,
+    "keywords": array[string],
+    "starts_at": string,
+    "ends_at": string,
+    "course_managers": array[string]
+}
+---
+student+
+```
+
+Course can only be fetched, if actor is either: participant of course, assigned course manager, moderator or administrator.
+
+- Get courses (paged)
+
+```
+/api/v1/course/get/paged?page_number={int}&page_limit={int} GET
+---
+none
+---
+{
+    "courses": array[{
+        "id": string
+        "title": string,
+        "description": string,
+        "keywords": array[string],
+        "starts_at": string,
+        "ends_at": string,
+        "course_managers": array[string]
+    }],
+    "current_page": int,
+    "total_pages": int
+}
+---
+student+
+```
+
+Only courses that actor has access to are fetched (see get course details by ID).
 
 - Modify course
 
@@ -213,24 +260,50 @@ none
 moderator+
 ```
 
-- Add student to course
+- Add students to course
 
 ```
-/api/v1/course/{course_id}/student/{student_id}/add PUT
+/api/v1/course/{course_id}/students/add PUT
 ---
-none
+{
+    "students_ids": array[string]
+}
 ---
 none
 ---
 moderator+
 ```
 
-- Remove student from course
+- Get course participants (paged)
 
 ```
-/api/v1/course/{course_id}/student/{student_id}/remove DELETE
+/api/v1/course/{course_id}/students/get GET
 ---
 none
+---
+{
+    "students": [{
+        "id": string,
+        "name": string,
+        "email_address": string
+    }],
+    "current_page": int,
+    "total_pages": int
+}
+---
+moderator++
+```
+
+Only elegible actors can access course participants (see get course by id).
+
+- Remove students from course
+
+```
+/api/v1/course/{course_id}/students/remove DELETE
+---
+{
+    "students_ids": array[string]
+}
 ---
 none
 ---
