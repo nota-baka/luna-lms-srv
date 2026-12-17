@@ -17,6 +17,12 @@ type AccountsWrapper struct {
 
 func (w *AccountsWrapper) Add(c context.Context, acc *entities.Account) error {
 	q := tx.Q(c, w.dbPool)
+	
+	const query = `
+		INSERT INTO accounts (id, role, name, email_address, password_hash)
+		VALUES ($1, $2, $3, $4, $5)
+	`
+
 	_, err := q.Exec(c, "INSERT INTO accounts (id, role, name, email_address, password_hash) VALUES ($1, $2, $3, $4, $5)",
 		acc.Id, acc.Role, acc.Name, acc.Email, acc.PasswordHash)
 	if err != nil {
@@ -27,7 +33,14 @@ func (w *AccountsWrapper) Add(c context.Context, acc *entities.Account) error {
 
 func (w *AccountsWrapper) GetById(c context.Context, id string) (*entities.Account, error) {
 	q := tx.Q(c, w.dbPool)
-	rows, err := q.Query(c, "SELECT id, role, name, email_address, password_hash FROM accounts WHERE id = $1", id)
+	
+	const query = `
+		SELECT id, role, name, email_address, password_hash
+		FROM accounts
+		WHERE id = $1
+	`
+
+	rows, err := q.Query(c, query, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get account by id: %w,", err)
 	}
@@ -42,7 +55,15 @@ func (w *AccountsWrapper) GetById(c context.Context, id string) (*entities.Accou
 
 func (w *AccountsWrapper) GetByDeviceId(c context.Context, id string) (*entities.Account, error) {
 	q := tx.Q(c, w.dbPool)
-	rows, err := q.Query(c, "SELECT a.id, a.role, a.name, a.email_address, a.password_hash FROM accounts AS a JOIN devices AS d ON a.id = d.account_id WHERE d.id = $1", id)
+	
+	const query = `
+		SELECT a.id, a.role, a.name, a.email_address, a.password_hash
+		FROM accounts AS a
+		JOIN devices AS d ON a.id = d.account_id
+		WHERE d.id = $1
+	`
+
+	rows, err := q.Query(c, query, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get account by device id: %w", err)
 	}
@@ -56,7 +77,14 @@ func (w *AccountsWrapper) GetByDeviceId(c context.Context, id string) (*entities
 
 func (w *AccountsWrapper) GetByEmail(c context.Context, email string) (*entities.Account, error) {
 	q := tx.Q(c, w.dbPool)
-	rows, err := q.Query(c, "SELECT id, role, name, email_address, password_hash FROM accounts WHERE email_address = $1", email)
+	
+	const query = `
+		SELECT id, role, name, email_address, password_hash
+		FROM accounts
+		WHERE email_address = $1
+	`
+
+	rows, err := q.Query(c, query, email)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get account by email: %w,", err)
 	}
@@ -100,7 +128,9 @@ func (w *AccountsWrapper) Modify(c context.Context, acc *entities.Account) error
 	}
 
 	query := fmt.Sprintf(
-		"UPDATE accounts SET %s WHERE id = $1",
+		`UPDATE accounts
+		SET %s
+		WHERE id = $1`,
 		strings.Join(clauses, ", "),
 	)
 
@@ -115,7 +145,14 @@ func (w *AccountsWrapper) Modify(c context.Context, acc *entities.Account) error
 
 func (w *AccountsWrapper) RemoveById(c context.Context, id string) error {
 	q := tx.Q(c, w.dbPool)
-	_, err := q.Exec(c, "DELETE FROM accounts WHERE id = $1", id)
+	
+	const query = `
+		DELETE
+		FROM accounts
+		WHERE id = $1
+	`
+
+	_, err := q.Exec(c, query, id)
 	if err != nil {
 		return fmt.Errorf("failed to remove account by id: %w", err)
 	}
