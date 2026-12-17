@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Myf2n2Uu2hmonQOlGfHbxdga2kw8bQxWAUaiI9CeGPiMUYAmbObIlOpygYsgDpi
+\restrict HAOlis8iyEdhDfcg7ZFjP7aiI9lXEfQB74GKlOwYtn7onybVtzSBgm1ROunfH2w
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -139,7 +139,7 @@ CREATE TABLE public.courses (
     keywords text[],
     starts_at timestamp with time zone CONSTRAINT courses_started_at_not_null NOT NULL,
     ends_at timestamp with time zone,
-    CONSTRAINT courses_check CHECK ((starts_at < ends_at))
+    CONSTRAINT courses_check CHECK (((ends_at IS NULL) OR (starts_at < ends_at)))
 );
 
 
@@ -646,5 +646,5 @@ ALTER TABLE ONLY public.tasks_sessions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Myf2n2Uu2hmonQOlGfHbxdga2kw8bQxWAUaiI9CeGPiMUYAmbObIlOpygYsgDpi
+\unrestrict HAOlis8iyEdhDfcg7ZFjP7aiI9lXEfQB74GKlOwYtn7onybVtzSBgm1ROunfH2w
 
