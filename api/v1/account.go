@@ -201,10 +201,6 @@ func (w *AccountWrapper) Remove(g *gin.Context) {
 	}
 
 	targetId := g.Param("id")
-	if targetId == "" {
-		g.AbortWithStatus(http.StatusBadRequest)
-		return
-	}
 
 	targetAcc, err := w.dbw.Accounts().GetById(g.Request.Context(), targetId)
 	if err != nil {
