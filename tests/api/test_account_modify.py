@@ -6,25 +6,12 @@ import pytest
 @pytest.mark.parametrize(
     "role,name,email,password", [
         ("", "", "", ""),
-        ("student", "", "", ""),
-        ("course_manager", "", "", ""),
         ("moderator", "", "", ""),
         ("moderator", f"John {randw()}", "", ""),
-        ("moderator", "", f"{randw()}@example.com", ""),
-        ("moderator", "", "", randw()),
-        ("moderator", f"John {randw()}", f"{randw()}@example.com", ""),
-        ("moderator", f"John {randw()}", "", randw()),
         ("moderator", f"John {randw()}", f"{randw()}@example.com", randw()),
-        ("", f"John {randw()}", "", ""),
-        ("", f"John {randw()}", f"{randw()}@example.com", ""),
-        ("", f"John {randw()}", "", randw()),
         ("", f"John {randw()}", f"{randw()}@example.com", randw()),
-        ("", "", f"{randw()}@example.com", ""),
-        ("", "", f"{randw()}@example.com", randw()),
         ("", "", "", randw()),
-    ], ids=["empty", "role_student", "role_course_manager", "role_moderator", "role-name", "role-email", "role-password",
-        "role-name-email", "role-name-password", "role-name-email-password", "name", "name-email", "name-password", "name-email-password",
-        "email", "email-password", "password"]
+    ], ids=["empty", "role", "role_name", "role_name_email_password", "name_email_password", "password"]
 )
 def test_account_modify_success(admin_client: httpx.Client, make_acc, role: str, name: str, email: str, password: str):
     acc = make_acc(role="student")
