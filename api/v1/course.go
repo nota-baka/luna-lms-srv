@@ -17,12 +17,12 @@ type CourseWrapper struct {
 }
 
 type RequestCourseAdd struct {
-	Title       string    `json:"title" binding:"required"`
-	Description string    `json:"description" binding:"required"`
-	Keywords    []string  `json:"keywords" binding:"required"`
-	StartsAt    time.Time `json:"starts_at" binding:"required"`
-	EndsAt      time.Time `json:"ends_at"`
-	Managers    []string  `json:"course_managers"`
+	Title       string     `json:"title" binding:"required"`
+	Description string     `json:"description" binding:"required"`
+	Keywords    []string   `json:"keywords" binding:"required"`
+	StartsAt    *time.Time `json:"starts_at" binding:"required"`
+	EndsAt      *time.Time `json:"ends_at"`
+	Managers    []string   `json:"course_managers"`
 }
 
 type ResponseCourseAdd struct {
@@ -50,7 +50,7 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 	}
 
 	// Check if start and end time make sense
-	if body.StartsAt.Before(time.Now()) || (!body.EndsAt.IsZero() && body.EndsAt.Before(body.StartsAt.Add(time.Minute*5))) {
+	if body.StartsAt.Before(time.Now()) || (body.EndsAt != nil && body.EndsAt.Before(body.StartsAt.Add(time.Minute*5))) {
 		g.AbortWithError(http.StatusBadRequest, fmt.Errorf("invalid time range: %q - %q", body.StartsAt, body.EndsAt))
 		return
 	}
@@ -80,12 +80,12 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 }
 
 type ResponseCourseGetById struct {
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Keywords    []string  `json:"keywords"`
-	StartsAt    time.Time `json:"starts_at"`
-	EndsAt      time.Time `json:"ends_at"`
-	Managers    []string  `json:"course_managers"`
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	Keywords    []string   `json:"keywords"`
+	StartsAt    *time.Time `json:"starts_at"`
+	EndsAt      *time.Time `json:"ends_at"`
+	Managers    []string   `json:"course_managers"`
 }
 
 func (w *CourseWrapper) GetById(g *gin.Context) {

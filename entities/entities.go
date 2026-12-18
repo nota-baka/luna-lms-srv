@@ -44,11 +44,11 @@ type TOTPAttempt struct {
 }
 
 type Course struct {
-	Id          string    `db:"id"`
-	Title       string    `db:"title"`
-	Description string    `db:"description"`
-	Keywords    []string  `db:"keywords"`
-	StartsAt    time.Time `db:"starts_at"`
-	EndsAt      time.Time `db:"ends_at"`
-	Managers    []string  `db:"managers"`
+	Id          string     `db:"id"`
+	Title       string     `db:"title"`
+	Description string     `db:"description"`
+	Keywords    []string   `db:"keywords"`
+	StartsAt    *time.Time `db:"starts_at"`
+	EndsAt      *time.Time `db:"ends_at"`
+	Managers    []string   `db:"managers"`
 }

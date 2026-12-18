@@ -23,7 +23,7 @@ func (w *CoursesWrapper) Add(c context.Context, crs *entities.Course) error {
 		VALUES ($1, $2, $3, $4, $5, $6)
 	`
 
-	_, err := q.Exec(c, query, crs.Id, crs.Title, crs.Description, crs.Keywords, crs.StartsAt, toTimestamptz(crs.EndsAt))
+	_, err := q.Exec(c, query, crs.Id, crs.Title, crs.Description, crs.Keywords, crs.StartsAt, crs.EndsAt)
 	if err != nil {
 		return fmt.Errorf("failed to add course: %w", err)
 	}
@@ -144,10 +144,10 @@ func (w *CoursesWrapper) Modify(c context.Context, crs *entities.Course) error {
 	if len(crs.Keywords) != 0 {
 		addClause("keywords", crs.Keywords)
 	}
-	if !crs.StartsAt.IsZero() {
+	if crs.StartsAt != nil {
 		addClause("starts_at", crs.StartsAt)
 	}
-	if !crs.EndsAt.IsZero() {
+	if crs.EndsAt != nil {
 		addClause("ends_at", crs.EndsAt)
 	}
 
@@ -235,6 +235,10 @@ func (w *CoursesWrapper) AccountStatus(c context.Context, crsId string, accId st
 	err := q.QueryRow(c, query, crsId, accId).Scan(&status)
 	if err != nil {
 		return entities.AccountRoleUndefined, fmt.Errorf("failed to find account in course relations: %w", err)
+	}
+
+	if status == 0 {
+		return entities.AccountRoleUndefined, fmt.Errorf("account is neither student or manager of course")
 	}
 
 	if status == 1 {
