@@ -95,13 +95,21 @@ func (w *CourseWrapper) GetById(g *gin.Context) {
 		return
 	}
 
+	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
+	if !ok {
+		g.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to extract actor role from context"))
+		return
+	}
+
 	crsId := g.Param("id")
 
-	// Check if actor is allowed to get course details
-	_, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
-	if err != nil { // Actor is neither course participant nor manager
-		g.AbortWithError(http.StatusForbidden, err)
-		return
+	// Check if actor is allowed to get course details. Administrators and moderators skip status check
+	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
+		_, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
+		if err != nil { // Actor is neither course participant nor manager
+			g.AbortWithError(http.StatusForbidden, err)
+			return
+		}
 	}
 
 	crs, err := w.dbw.Courses().GetById(g.Request.Context(), crsId)
