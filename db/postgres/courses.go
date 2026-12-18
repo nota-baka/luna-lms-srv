@@ -58,10 +58,10 @@ func (w *CoursesWrapper) GetById(c context.Context, id string) (entities.Course,
 			c.ends_at,
 			COALESCE(
 				ARRAY_AGG(cm.account_id) FILTER (WHERE cm.account_id IS NOT NULL),
-				'{}'::text[]
+				'{}'::uuid[]
 			) AS managers
 		FROM courses c
-		LEFT JOIN course_managers cm ON cm.course_id = c.id
+		LEFT JOIN courses_managers cm ON cm.course_id = c.id
 		WHERE c.id = $1
 		GROUP BY c.id, c.title, c.description, c.keywords, c.starts_at, c.ends_at
 	`
@@ -224,8 +224,8 @@ func (w *CoursesWrapper) AccountStatus(c context.Context, crsId string, accId st
 			) THEN 1
 			WHEN EXISTS (
 				SELECT 1
-				FROM course_managers
-				WHERE course_id = $1 AND accounts_id = $2
+				FROM courses_managers
+				WHERE course_id = $1 AND account_id = $2
 			) THEN 2
 			ELSE 0
 		END
