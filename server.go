@@ -86,6 +86,8 @@ func prepareAPI(dbw db.DB, serverMode config.ServerMode) (api.API, error) {
 }
 
 func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server {
+	gin.DisableConsoleColor()
+
 	g := gin.Default()
 
 	// TODO: Rewrite to not use hard-coded values
