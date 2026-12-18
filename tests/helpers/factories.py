@@ -49,8 +49,8 @@ def make_acc(admin_client: httpx.Client) -> Callable[[str], dict]:
         resp = admin_client.put("/api/v1/account/add", json=acc)
         resp.raise_for_status()
 
-        data = resp.json()
-        acc["id"] = data["account_id"]
+        body = resp.json()
+        acc["id"] = body["account_id"]
         return acc
 
     return _create_acc
