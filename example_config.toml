@@ -1,0 +1,17 @@
+[server]
+mode = "debug"
+port = 8080
+
+[database]
+type = "postgres"
+
+[database.postgres]
+host = "localhost"
+port = 5432
+user = "testuser"
+password = "testpass"
+database_name = "testdb"
+
+[encryption]
+# key = <base64 encryption key>
+# IT IS NOT RECOMMENDED TO PUT ENCRYPTION KEY IN CONFIG FILE, USE ENVIRONMENT VARIABLES IN PRODUCTION
