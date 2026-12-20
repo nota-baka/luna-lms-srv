@@ -11,6 +11,11 @@ const (
 	RespErrInvalidTimeRange
 	RespErrNotAllManagers
 	RespErrCourseNotFound
+	RespErrInvalidPassword
+	RespErrNoSessionToken
+	RespErrNoDeviceId
+	RespErrDeviceNotFound
+	RespErrInvalidSessionToken
 )
 
 type PrettyRespErr struct {
@@ -36,6 +41,16 @@ func (e RespErr) Pretty() PrettyRespErr {
 		return PrettyRespErr{"not_all_managers", "not all provided accounts are managers or exist"}
 	case RespErrCourseNotFound:
 		return PrettyRespErr{"course_not_found", "course not found"}
+	case RespErrInvalidPassword:
+		return PrettyRespErr{"invalid_password", "invalid password"}
+	case RespErrNoSessionToken:
+		return PrettyRespErr{"no_session_token", "no session token provided in cookie"}
+	case RespErrNoDeviceId:
+		return PrettyRespErr{"no_device_id", "no device id provided in cookie"}
+	case RespErrDeviceNotFound:
+		return PrettyRespErr{"device_not_found", "device not found"}
+	case RespErrInvalidSessionToken:
+		return PrettyRespErr{"invalid_session_token", "invalid session token provided"}
 	default:
 		return PrettyRespErr{"unhandled_error", "unhandled error"}
 	}
