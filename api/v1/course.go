@@ -32,32 +32,38 @@ type ResponseCourseAdd struct {
 func (w *CourseWrapper) Add(g *gin.Context) {
 	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
 	if !ok {
-		g.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to extract role from context"))
+		g.Error(fmt.Errorf("failed to extract actor role from request context"))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
 		return
 	}
 
 	// TODO: Make minimal required role be passed from separate middleware
 	if !authenticateRole(actorRole, entities.AccountRoleCourseManager, entities.AccountRoleModerator) {
-		g.AbortWithStatus(http.StatusForbidden)
+		g.Error(fmt.Errorf("actor is not authorised for account addtion: actor role is %q, target role is %q, minimal role is %q",
+			actorRole, entities.AccountRoleCourseManager, entities.AccountRoleModerator))
+		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
 		return
 	}
 
 	// Process request body
 	var body RequestCourseAdd
 	if err := g.ShouldBindJSON(&body); err != nil {
-		g.AbortWithError(http.StatusBadRequest, err)
+		g.Error(fmt.Errorf("failed to bind json: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
 		return
 	}
 
 	// Check if start and end time make sense
 	if body.StartsAt.Before(time.Now()) || (body.EndsAt != nil && body.EndsAt.Before(body.StartsAt.Add(time.Minute*5))) {
-		g.AbortWithError(http.StatusBadRequest, fmt.Errorf("invalid time range: %q - %q", body.StartsAt, body.EndsAt))
+		g.Error(fmt.Errorf("invalid time range: %q - %q", body.StartsAt, body.EndsAt))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidTimeRange.Pretty())
 		return
 	}
 
 	// Check if all provided course managers exist
 	if err := w.dbw.Accounts().Exist(g.Request.Context(), body.Managers, entities.AccountRoleCourseManager); err != nil {
-		g.AbortWithError(http.StatusNotFound, err)
+		g.Error(fmt.Errorf("Not all provided accounts are managers or exist: %q", body.Managers))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrNotAllManagers.Pretty())
 		return
 	}
 
@@ -72,7 +78,8 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 	}
 
 	if err := w.dbw.Courses().Add(g.Request.Context(), &crs); err != nil {
-		g.AbortWithError(http.StatusInternalServerError, err)
+		g.Error(fmt.Errorf("failed to add course: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
 		return
 	}
 
@@ -91,13 +98,15 @@ type ResponseCourseGetById struct {
 func (w *CourseWrapper) GetById(g *gin.Context) {
 	actorId, ok := g.Request.Context().Value("account_id").(string)
 	if !ok {
-		g.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to extract actor id from context"))
+		g.Error(fmt.Errorf("failed to extract actor id from context"))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
 		return
 	}
 
 	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
 	if !ok {
-		g.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to extract actor role from context"))
+		g.Error(fmt.Errorf("failed to extract actor role from context"))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
 		return
 	}
 
@@ -107,14 +116,16 @@ func (w *CourseWrapper) GetById(g *gin.Context) {
 	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
 		_, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
 		if err != nil { // Actor is neither course participant nor manager
-			g.AbortWithError(http.StatusForbidden, err)
+			g.Error(fmt.Errorf("failed to authorise account %q: %w", actorId, err))
+			g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
 			return
 		}
 	}
 
 	crs, err := w.dbw.Courses().GetById(g.Request.Context(), crsId)
 	if err != nil {
-		g.AbortWithError(http.StatusNotFound, err)
+		g.Error(fmt.Errorf("failed to get course by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
 		return
 	}
 

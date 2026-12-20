@@ -8,6 +8,9 @@ const (
 	RespErrUnauthorisedOperation
 	RespErrEamilTaken
 	RespErrAccountNotFound
+	RespErrInvalidTimeRange
+	RespErrNotAllManagers
+	RespErrCourseNotFound
 )
 
 type PrettyRespErr struct {
@@ -20,13 +23,19 @@ func (e RespErr) Pretty() PrettyRespErr {
 	case RespErrInvalidJSON:
 		return PrettyRespErr{"invalid_json", "invalid request JSON provided"}
 	case RespErrInternalFailure:
-		return PrettyRespErr{"inter_fail", "unexpected internal server failure"}
+		return PrettyRespErr{"internal_failure", "unexpected internal server failure"}
 	case RespErrUnauthorisedOperation:
-		return PrettyRespErr{"unauth_op", "unauthorised operation"}
+		return PrettyRespErr{"unauthotirsed_operation", "unauthorised operation"}
 	case RespErrEamilTaken:
-		return PrettyRespErr{"email_taken", "provided email is already taken"}
+		return PrettyRespErr{"email_already_taken", "provided email is already taken"}
 	case RespErrAccountNotFound:
-		return PrettyRespErr{"acc_not_found", "account not found"}
+		return PrettyRespErr{"account_not_found", "account not found"}
+	case RespErrInvalidTimeRange:
+		return PrettyRespErr{"invalid_time_range", "invalid time range"}
+	case RespErrNotAllManagers:
+		return PrettyRespErr{"not_all_managers", "not all provided accounts are managers or exist"}
+	case RespErrCourseNotFound:
+		return PrettyRespErr{"course_not_found", "course not found"}
 	default:
 		return PrettyRespErr{"unhandled_error", "unhandled error"}
 	}
