@@ -274,7 +274,9 @@ none
 moderator+
 ```
 
-- Get course participants (paged)
+Only elegible actors can access course participants (see get course by id).
+
+- Get students from course (paged)
 
 ```
 /api/v1/course/{course_id}/students/get GET
@@ -293,8 +295,6 @@ none
 ---
 moderator++
 ```
-
-Only elegible actors can access course participants (see get course by id).
 
 - Remove students from course
 
