@@ -260,13 +260,13 @@ none
 moderator+
 ```
 
-- Add students to course
+- Add participants to course
 
 ```
-/api/v1/course/{course_id}/students/add PUT
+/api/v1/course/{course_id}/participants/add PUT
 ---
 {
-    "students_ids": array[string]
+    "accounts_ids": array[string]
 }
 ---
 none
@@ -279,12 +279,12 @@ Only elegible actors can access course participants (see get course by id).
 - Get students from course (paged)
 
 ```
-/api/v1/course/{course_id}/students/get GET
+/api/v1/course/{course_id}/participants/get GET
 ---
 none
 ---
 {
-    "students": [{
+    "accounts": [{
         "id": string,
         "name": string,
         "email_address": string
@@ -296,13 +296,13 @@ none
 moderator++
 ```
 
-- Remove students from course
+- Remove participants from course
 
 ```
-/api/v1/course/{course_id}/students/remove DELETE
+/api/v1/course/{course_id}/participants/remove DELETE
 ---
 {
-    "students_ids": array[string]
+    "accounts_ids": array[string]
 }
 ---
 none
@@ -326,7 +326,7 @@ none
         "visible": bool,            // Not presented if account role is student
         "starts_at": string,
         "ends_at": string,          // Optional
-        "max_session_time": integer // Seconds. Optional 
+        "max_session_time": integer // Seconds. Optional
     }],
     "current_page": int,
     "total_pages": int
@@ -438,7 +438,7 @@ none
 ---
 {
     "questions": array[{
-        
+
     }],
     "current_page": int,
     "total_pages": int
