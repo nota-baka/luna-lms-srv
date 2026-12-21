@@ -47,6 +47,10 @@ type Courses interface {
 	Modify(c context.Context, crs *entities.Course) error
 	Remove(c context.Context, id string) error
 
+	AddParticipants(c context.Context, crsId string, accIds []string) error
+	GetParticipantsPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error)
+	RemoveParticipants(c context.Context, crsId string, accIds []string) error
+
 	AccountStatus(c context.Context, crsId string, accId string) (entities.AccountRole, error)
 	AreParticipants(c context.Context, crsId string, accIds []string) error
 }

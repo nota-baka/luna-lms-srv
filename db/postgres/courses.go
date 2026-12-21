@@ -212,6 +212,91 @@ func (w *CoursesWrapper) Remove(c context.Context, id string) error {
 	return nil
 }
 
+func (w *CoursesWrapper) AddParticipants(c context.Context, crsId string, accIds []string) error {
+	if len(accIds) == 0 {
+		return nil
+	}
+
+	q := tx.Q(c, w.dbPool)
+	_, err := q.CopyFrom(c,
+		pgx.Identifier{"courses_participants"},
+		[]string{"account_id", "course_id"},
+		pgx.CopyFromSlice(len(accIds), func(i int) ([]any, error) {
+			return []any{accIds[i], crsId}, nil
+		}),
+	)
+	if err != nil {
+		return fmt.Errorf("failed to copy course participants: %w", err)
+	}
+
+	return nil
+}
+
+func (w *CoursesWrapper) GetParticipantsPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error) {
+	q := tx.Q(c, w.dbPool)
+
+	const query = `
+		SELECT a.id, a.name, a.email_address
+		FROM course_participants AS p
+		JOIN accounts AS a ON a.id = p.account_id
+		WHERE p.course_id = $1
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := q.Query(c, query, crsId)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get course participants: %w", err)
+	}
+
+	accs, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.Account])
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to collect course participants: %w", err)
+	}
+
+	const query2 = `
+		SELECT COUNT(*) AS total_count
+		FROM courses_participants
+		WHERE course_id = $1
+	`
+
+	var totalCount int
+	err = q.QueryRow(c, query2, crsId).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, fmt.Errorf("Failed to count course participants number: %w", err)
+	}
+
+	// Calculating total page number
+	totalPages := totalCount / pageSize
+	if totalCount%pageSize != 0 {
+		totalPages++
+	}
+
+	return accs, totalPages, nil
+}
+
+func (w *CoursesWrapper) RemoveParticipants(c context.Context, crsId string, accIds []string) error {
+	if len(accIds) == 0 {
+		return nil
+	}
+
+	const query = `
+		WITH ids AS (
+			SELECT DISTINCT x::uuid AS id
+			FROM unnest($2::uuid[]) AS x
+		)
+		DELETE FROM courses_participants
+		WHERE course_id = $1 AND account_id = ANY (ids)
+	`
+
+	q := tx.Q(c, w.dbPool)
+	_, err := q.Exec(c, query, crsId, accIds)
+	if err != nil {
+		return fmt.Errorf("failed to remove course participants: %w", err)
+	}
+
+	return nil
+}
+
 func (w *CoursesWrapper) AccountStatus(c context.Context, crsId string, accId string) (entities.AccountRole, error) {
 	q := tx.Q(c, w.dbPool)
 
