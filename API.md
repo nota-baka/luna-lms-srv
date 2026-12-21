@@ -263,7 +263,7 @@ moderator+
 - Add participants to course
 
 ```
-/api/v1/course/{course_id}/participants/add PUT
+/api/v1/course/{id}/participants/add PUT
 ---
 {
     "accounts_ids": array[string]
@@ -279,7 +279,7 @@ Only elegible actors can access course participants (see get course by id).
 - Get students from course (paged)
 
 ```
-/api/v1/course/{course_id}/participants/get/paged GET
+/api/v1/course/{id}/participants/get/paged?page_number={int}&page_size={int} GET
 ---
 none
 ---
@@ -299,7 +299,7 @@ moderator++
 - Remove participants from course
 
 ```
-/api/v1/course/{course_id}/participants/remove DELETE
+/api/v1/course/{id}/participants/remove DELETE
 ---
 {
     "accounts_ids": array[string]
@@ -315,7 +315,7 @@ moderator+
 - Get tasks in course (paged)
 
 ```
-/api/v1/course/{course_id}/task/get?page_number={int}&page_size={int} GET
+/api/v1/course/{course_id}/task/get/paged?page_number={int}&page_size={int} GET
 ---
 none
 ---
