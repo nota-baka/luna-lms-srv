@@ -128,6 +128,9 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			crs.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
 			crs.PUT("/add", apiw.Course().Add)
 			crs.GET("/:id/get", apiw.Course().GetById)
+
+			part := crs.Group("/:course_id/participants")
+			part.PUT("/add", apiw.Course().AddParticipants)
 		}
 	}
 

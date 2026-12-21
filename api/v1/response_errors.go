@@ -16,6 +16,7 @@ const (
 	RespErrNoDeviceId
 	RespErrDeviceNotFound
 	RespErrInvalidSessionToken
+	RespErrNotAllParticipants
 )
 
 type PrettyRespErr struct {
@@ -51,6 +52,8 @@ func (e RespErr) Pretty() PrettyRespErr {
 		return PrettyRespErr{"device_not_found", "device not found"}
 	case RespErrInvalidSessionToken:
 		return PrettyRespErr{"invalid_session_token", "invalid session token provided"}
+	case RespErrNotAllParticipants:
+		return PrettyRespErr{"not_all_participants", "not all provided accounts are participants or exist"}
 	default:
 		return PrettyRespErr{"unhandled_error", "unhandled error"}
 	}

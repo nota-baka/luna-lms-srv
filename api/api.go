@@ -30,7 +30,10 @@ type Course interface {
 	// GetPaged(g *gin.Context)
 	// Modify(g *gin.Context)
 	// Remove(g *gin.Context)
-	//Restore(g *gin.Context)
+	// Restore(g *gin.Context)
+	AddParticipants(g *gin.Context)
+	// GetParticipantsPaged(g *gin.Context)
+	// RemoveParticipants(g *gin.Context)
 }
 
 type Middleware interface {

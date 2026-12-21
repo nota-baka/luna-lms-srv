@@ -138,3 +138,52 @@ func (w *CourseWrapper) GetById(g *gin.Context) {
 		Managers:    crs.Managers,
 	})
 }
+
+type RequestCourseAddStudents struct {
+	AccountsIds []string `json:"accounts_ids" binding:"required"`
+}
+
+func (w *CourseWrapper) AddParticipants(g *gin.Context) {
+	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
+	if !ok {
+		g.Error(fmt.Errorf("failed to extract actor role from context"))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
+		return
+	}
+
+	crsId := g.Param("course_id")
+
+	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
+		g.Error(fmt.Errorf("actor is not authorised for account addtion: actor role is %q, target role is %q, minimal role is %q",
+			actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator))
+		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
+		return
+	}
+
+	var body RequestCourseAddStudents
+	if err := g.ShouldBindJSON(&body); err != nil {
+		g.Error(fmt.Errorf("failed to bind json: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
+		return
+	}
+
+	if err := w.dbw.Accounts().Exist(g.Request.Context(), body.AccountsIds, entities.AccountRoleStudent); err != nil {
+		g.Error(fmt.Errorf("failed to verify accounts existence and student role: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrAccountNotFound.Pretty())
+		return
+	}
+
+	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
+		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	if err := w.dbw.Courses().AddParticipants(g.Request.Context(), crsId, body.AccountsIds); err != nil {
+		g.Error(fmt.Errorf("failed to add participants to course %q: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}
