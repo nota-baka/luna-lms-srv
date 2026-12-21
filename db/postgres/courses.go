@@ -247,3 +247,32 @@ func (w *CoursesWrapper) AccountStatus(c context.Context, crsId string, accId st
 
 	return entities.AccountRoleCourseManager, nil
 }
+
+func (w *CoursesWrapper) AreParticipants(c context.Context, crsId string, accIds []string) error {
+	if len(accIds) == 0 {
+		return nil
+	}
+
+	q := tx.Q(c, w.dbPool)
+	const query = `
+		WITH ids AS (
+			SELECT DISTINCT x::uuid AS id
+			FROM unnest($1::uuid[]) AS x
+		)
+		SELECT COUNT(*) = (SELECT COUNT(*) FROM ids)
+		FROM courses_participants AS p
+		JOIN ids AS i ON p.account_id = i.id
+		WHERE course_id = $2
+	`
+
+	var allMatch bool
+	if err := q.QueryRow(c, query, accIds, crsId).Scan(&allMatch); err != nil {
+		return fmt.Errorf("failed to verify course participants: %w", err)
+	}
+
+	if !allMatch {
+		return fmt.Errorf("one or more accounts are not course participants")
+	}
+
+	return nil
+}

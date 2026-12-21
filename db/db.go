@@ -48,6 +48,7 @@ type Courses interface {
 	Remove(c context.Context, id string) error
 
 	AccountStatus(c context.Context, crsId string, accId string) (entities.AccountRole, error)
+	AreParticipants(c context.Context, crsId string, accIds []string) error
 }
 
 type DB interface {
