@@ -18,8 +18,18 @@ def test_course_get_by_id_admin_success(admin_client: httpx.Client, make_crs):
     assert isinstance(body["title"], str) and body["title"] and body["title"]  == crs["title"]
     assert isinstance(body["description"], str) and body["description"] and body["description"]  == crs["description"]
     assert isinstance(body["keywords"], list) and body["keywords"] and body["keywords"]  == crs["keywords"]
-    assert isinstance(body["starts_at"], str) and body["starts_at"] and body["starts_at"]  == crs["starts_at"]
-    assert body["ends_at"] == None or (isinstance(body["ends_at"], str) and body["ends_at"] and body["ends_at"]  == crs["ends_at"])
+
+    assert isinstance(body["starts_at"], str) and body["starts_at"]
+    actual_starts_at = datetime.fromisoformat(body["starts_at"])
+    expected_starts_at = datetime.fromisoformat(crs["starts_at"])
+    assert actual_starts_at == expected_starts_at
+
+    if body["ends_at"] != None:
+        assert isinstance(body["ends_at"], str) and body["ends_at"]
+        actual_ends_at = datetime.fromisoformat(body["ends_at"])
+        expected_ends_at = datetime.fromisoformat(crs["ends_at"])
+        assert actual_ends_at == expected_ends_at
+
     assert isinstance(body["course_managers"], list) and body["course_managers"] and body["course_managers"]  == crs["course_managers"]
 
 @pytest.mark.parametrize(
