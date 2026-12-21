@@ -32,7 +32,7 @@ type Course interface {
 	// Remove(g *gin.Context)
 	// Restore(g *gin.Context)
 	AddParticipants(g *gin.Context)
-	// GetParticipantsPaged(g *gin.Context)
+	GetParticipantsPaged(g *gin.Context)
 	// RemoveParticipants(g *gin.Context)
 }
 

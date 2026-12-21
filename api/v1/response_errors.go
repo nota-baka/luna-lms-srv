@@ -17,6 +17,8 @@ const (
 	RespErrDeviceNotFound
 	RespErrInvalidSessionToken
 	RespErrNotAllParticipants
+	RespErrInvalidQueryString
+	RespErrInvalidPageRange
 )
 
 type PrettyRespErr struct {
@@ -54,6 +56,10 @@ func (e RespErr) Pretty() PrettyRespErr {
 		return PrettyRespErr{"invalid_session_token", "invalid session token provided"}
 	case RespErrNotAllParticipants:
 		return PrettyRespErr{"not_all_participants", "not all provided accounts are participants or exist"}
+	case RespErrInvalidQueryString:
+		return PrettyRespErr{"invalid_query_string", "invalid query string"}
+	case RespErrInvalidPageRange:
+		return PrettyRespErr{"invalid_page_range", "invalid_page_range"}
 	default:
 		return PrettyRespErr{"unhandled_error", "unhandled error"}
 	}

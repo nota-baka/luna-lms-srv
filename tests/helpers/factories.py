@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
+# TODO: Cleanup types
+
 @pytest.fixture
 def rand_acc(admin_client: httpx.Client, role: str = "student") -> dict:
     acc = {
@@ -37,7 +39,7 @@ def rand_cookies(base_url: str, rand_acc: dict, timeout: float = 10.0) -> httpx.
 @pytest.fixture
 def rand_client(base_url: str, rand_cookies: httpx.Cookies, timeout: float = 10.0):
     with httpx.Client(base_url=base_url, cookies=rand_cookies, timeout=timeout,) as client:
-        yield client    
+        yield client
 
 @pytest.fixture
 def make_acc(admin_client: httpx.Client) -> Callable[[str], dict]:
@@ -73,7 +75,7 @@ def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
         if len(managers) != 0:
             crs["course_managers"] = managers
 
-        resp = admin_client.put("/api/v1/course/add", json=crs)        
+        resp = admin_client.put("/api/v1/course/add", json=crs)
         resp.raise_for_status()
 
         body = resp.json()
@@ -82,6 +84,38 @@ def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
         return crs
 
     return _create_crs
+
+@pytest.fixture
+def add_crs_part(admin_client: httpx.Client) -> Callable:
+    def _add_crs_part(crs_id: str, parts_ids: list[str]) -> None:
+        json = {
+            "accounts_ids": parts_ids
+        }
+        resp = admin_client.put(f"/api/v1/course/{crs_id}/participants/add", json=json)
+        resp.raise_for_status()
+
+    return _add_crs_part
+
+
+@pytest.fixture
+def popul_parts(make_acc, add_crs_part) -> Callable[list[dict]]:
+    def _popul_parts(crs_id: str, parts_num: int = 10) -> list[dict]:
+        accs: list[dict] = []
+        accs_ids: list[str] = []
+
+        for parts_num in range(parts_num):
+            acc: dict = make_acc(role="student")
+            del acc["password"]
+            del acc["role"]
+
+            accs.append(acc)
+            accs_ids.append(acc["id"])
+
+        add_crs_part(crs_id, accs_ids)
+
+        return accs
+
+    return _popul_parts
 
 def randw(len: int = 8):
     return uuid4().hex[:8]

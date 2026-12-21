@@ -3,6 +3,7 @@ package apiv1
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 	"uuid"
 
@@ -151,7 +152,7 @@ func (w *CourseWrapper) AddParticipants(g *gin.Context) {
 		return
 	}
 
-	crsId := g.Param("course_id")
+	crsId := g.Param("id")
 
 	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
 		g.Error(fmt.Errorf("actor is not authorised for account addtion: actor role is %q, target role is %q, minimal role is %q",
@@ -186,4 +187,106 @@ func (w *CourseWrapper) AddParticipants(g *gin.Context) {
 	}
 
 	g.Status(http.StatusNoContent)
+}
+
+type ResponseCourseParticipantsGetPaged struct {
+	Accounts []struct {
+		Id           string `json:"id"`
+		Name         string `json:"name"`
+		EmailAddress string `json:"email"`
+	} `json:"accounts"`
+	CurrentPage int `json:"current_page"`
+	TotalPages  int `json:"total_pages"`
+}
+
+func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
+	actorId, ok := g.Request.Context().Value("account_id").(string)
+	if !ok {
+		g.Error(fmt.Errorf("failed to extract actor id from context"))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
+		return
+	}
+
+	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
+	if !ok {
+		g.Error(fmt.Errorf("failed to extract actor role from context"))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
+		return
+	}
+
+	crsId := g.Param("id")
+
+	// Check if actor is allowed to get course details. Administrators and moderators skip status check
+	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
+		_, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
+		if err != nil { // Actor is neither course participant nor manager
+			g.Error(fmt.Errorf("failed to authorise account %q: %w", actorId, err))
+			g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
+			return
+		}
+	}
+
+	pnStr := g.DefaultQuery("page_number", "1")
+	pageNumber, err := strconv.Atoi(pnStr)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to convert page number %q to int: %w", pnStr, err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidQueryString.Pretty())
+		return
+	}
+
+	pgStr := g.DefaultQuery("page_limit", "100")
+	pageLimit, err := strconv.Atoi(pgStr)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to convert page limit %q to int: %w", pgStr, err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidQueryString.Pretty())
+		return
+	}
+
+	if pageNumber < 1 || pageLimit < 1 || pageLimit > 500 {
+		g.Error(fmt.Errorf("invalid page range: page number is %d, page limit is %d", pageNumber, pageLimit))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidPageRange.Pretty())
+		return
+	}
+
+	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
+		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	accs, totalPages, err := w.dbw.Courses().GetParticipantsPaged(g.Request.Context(), crsId, pageNumber, pageLimit)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get course participants: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	if pageNumber > totalPages {
+		pageNumber = totalPages
+	}
+
+	// TODO: Temporary using anonymous struct, later replace with proper type
+	miniAccs := make([]struct {
+		Id           string `json:"id"`
+		Name         string `json:"name"`
+		EmailAddress string `json:"email"`
+	}, 0, len(accs))
+
+	for _, a := range accs {
+		miniAccs = append(miniAccs, struct {
+			Id           string "json:\"id\""
+			Name         string "json:\"name\""
+			EmailAddress string "json:\"email\""
+		}{
+			Id:           a.Id,
+			Name:         a.Name,
+			EmailAddress: a.Email,
+		})
+	}
+
+	g.JSON(http.StatusOK, ResponseCourseParticipantsGetPaged{
+		Accounts:    miniAccs,
+		CurrentPage: pageNumber,
+		TotalPages:  totalPages,
+	})
 }

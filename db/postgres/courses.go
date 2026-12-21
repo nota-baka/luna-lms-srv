@@ -105,7 +105,7 @@ func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pag
 		SELECT COUNT(*) AS total_count
 		FROM courses as c
 		JOIN courses_participants AS p ON c.id = p.course_id
-		WHERE p.account_id = $1	
+		WHERE p.account_id = $1
 	`
 
 	var totalCount int
@@ -235,24 +235,6 @@ func (w *CoursesWrapper) AddParticipants(c context.Context, crsId string, accIds
 func (w *CoursesWrapper) GetParticipantsPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error) {
 	q := tx.Q(c, w.dbPool)
 
-	const query = `
-		SELECT a.id, a.name, a.email_address
-		FROM course_participants AS p
-		JOIN accounts AS a ON a.id = p.account_id
-		WHERE p.course_id = $1
-		LIMIT $2 OFFSET $3
-	`
-
-	rows, err := q.Query(c, query, crsId)
-	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get course participants: %w", err)
-	}
-
-	accs, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.Account])
-	if err != nil {
-		return nil, 0, fmt.Errorf("failed to collect course participants: %w", err)
-	}
-
 	const query2 = `
 		SELECT COUNT(*) AS total_count
 		FROM courses_participants
@@ -260,7 +242,7 @@ func (w *CoursesWrapper) GetParticipantsPaged(c context.Context, crsId string, p
 	`
 
 	var totalCount int
-	err = q.QueryRow(c, query2, crsId).Scan(&totalCount)
+	err := q.QueryRow(c, query2, crsId).Scan(&totalCount)
 	if err != nil {
 		return nil, 0, fmt.Errorf("Failed to count course participants number: %w", err)
 	}
@@ -269,6 +251,28 @@ func (w *CoursesWrapper) GetParticipantsPaged(c context.Context, crsId string, p
 	totalPages := totalCount / pageSize
 	if totalCount%pageSize != 0 {
 		totalPages++
+	}
+
+	if page > totalPages {
+		page = totalPages
+	}
+
+	const query = `
+		SELECT a.id, a.name, a.email_address
+		FROM courses_participants AS p
+		JOIN accounts AS a ON a.id = p.account_id
+		WHERE p.course_id = $1
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := q.Query(c, query, crsId, pageSize, (page-1)*pageSize)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get course participants: %w", err)
+	}
+
+	accs, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.Account])
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to collect course participants: %w", err)
 	}
 
 	return accs, totalPages, nil
