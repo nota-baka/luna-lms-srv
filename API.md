@@ -279,7 +279,7 @@ Only elegible actors can access course participants (see get course by id).
 - Get students from course (paged)
 
 ```
-/api/v1/course/{course_id}/participants/get GET
+/api/v1/course/{course_id}/participants/get/paged GET
 ---
 none
 ---
