@@ -226,27 +226,13 @@ func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
 		}
 	}
 
+	// Validation of query params is handled in middleware
 	pnStr := g.DefaultQuery("page_number", "1")
-	pageNumber, err := strconv.Atoi(pnStr)
-	if err != nil {
-		g.Error(fmt.Errorf("failed to convert page number %q to int: %w", pnStr, err))
-		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidQueryString.Pretty())
-		return
-	}
+	pageNumber, _ := strconv.Atoi(pnStr)
 
+	// Validation of query params is handled in middleware
 	pgStr := g.DefaultQuery("page_limit", "100")
-	pageLimit, err := strconv.Atoi(pgStr)
-	if err != nil {
-		g.Error(fmt.Errorf("failed to convert page limit %q to int: %w", pgStr, err))
-		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidQueryString.Pretty())
-		return
-	}
-
-	if pageNumber < 1 || pageLimit < 1 || pageLimit > 500 {
-		g.Error(fmt.Errorf("invalid page range: page number is %d, page limit is %d", pageNumber, pageLimit))
-		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidPageRange.Pretty())
-		return
-	}
+	pageLimit, _ := strconv.Atoi(pgStr)
 
 	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
 		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"Luna.LMS/server/cryptohelpers"
@@ -79,6 +80,34 @@ func (w *MiddlewareWrapper) Authenticator() gin.HandlerFunc {
 		authCtx = context.WithValue(authCtx, "account_role", account.Role)
 
 		g.Request = g.Request.WithContext(authCtx)
+
+		g.Next()
+	}
+}
+
+func (w *MiddlewareWrapper) PagedQueryParamsValidator() gin.HandlerFunc {
+	return func(g *gin.Context) {
+		pnStr := g.DefaultQuery("page_number", "1")
+		pageNumber, err := strconv.Atoi(pnStr)
+		if err != nil {
+			g.Error(fmt.Errorf("failed to convert page number %q to int: %w", pnStr, err))
+			g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidQueryString.Pretty())
+			return
+		}
+
+		pgStr := g.DefaultQuery("page_limit", "100")
+		pageLimit, err := strconv.Atoi(pgStr)
+		if err != nil {
+			g.Error(fmt.Errorf("failed to convert page limit %q to int: %w", pgStr, err))
+			g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidQueryString.Pretty())
+			return
+		}
+
+		if pageNumber < 1 || pageLimit < 1 || pageLimit > 500 {
+			g.Error(fmt.Errorf("invalid page range: page number is %d, page limit is %d", pageNumber, pageLimit))
+			g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidPageRange.Pretty())
+			return
+		}
 
 		g.Next()
 	}

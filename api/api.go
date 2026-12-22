@@ -38,6 +38,7 @@ type Course interface {
 
 type Middleware interface {
 	Authenticator() gin.HandlerFunc
+	PagedQueryParamsValidator() gin.HandlerFunc
 }
 
 type API interface {

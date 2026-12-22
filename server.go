@@ -131,7 +131,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 
 			part := crs.Group("/:id/participants")
 			part.PUT("/add", apiw.Course().AddParticipants)
-			part.GET("/get/paged", apiw.Course().GetParticipantsPaged)
+			part.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Course().GetParticipantsPaged)
 		}
 	}
 
