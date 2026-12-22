@@ -61,7 +61,22 @@ def make_acc(admin_client: httpx.Client) -> Callable[[str], dict]:
 
 @pytest.fixture
 def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
-    def _create_crs(title: str = randw(), description: str = randw(), keywords: list = [randw(), randw()], starts_at: str = (datetime.now(tz=ZoneInfo("Asia/Singapore")) + timedelta(days=5)).isoformat(), ends_at: str = None, managers: list = [make_acc(role="course_manager")["id"], make_acc(role="course_manager")["id"]]) -> dict:
+    def _create_crs(title: str = None, description: str = None, keywords: list = None, starts_at: str = None, ends_at: str = None, managers: list = None) -> dict:
+        if title is None:
+            title = randw()
+
+        if description is None:
+            description = randw()
+
+        if keywords is None:
+            keywords = [randw(), randw()]
+
+        if starts_at is None:
+            starts_at = (datetime.now(tz=ZoneInfo("Asia/Singapore")) + timedelta(days=5)).isoformat()
+
+        if managers is None:
+            managers = [make_acc(role="course_manager")["id"], make_acc(role="course_manager")["id"]]
+
         crs = {
             "title": title,
             "description": description,
@@ -70,7 +85,7 @@ def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
         }
 
         if ends_at != None:
-            crs["ends_at"] = ends_at.isoformat()
+            crs["ends_at"] = ends_at
 
         if len(managers) != 0:
             crs["course_managers"] = managers
@@ -96,14 +111,13 @@ def add_crs_part(admin_client: httpx.Client) -> Callable:
 
     return _add_crs_part
 
-
 @pytest.fixture
 def popul_parts(make_acc, add_crs_part) -> Callable[list[dict]]:
     def _popul_parts(crs_id: str, parts_num: int = 10) -> list[dict]:
         accs: list[dict] = []
         accs_ids: list[str] = []
 
-        for parts_num in range(parts_num):
+        for i in range(parts_num):
             acc: dict = make_acc(role="student")
             del acc["password"]
             del acc["role"]
@@ -118,4 +132,4 @@ def popul_parts(make_acc, add_crs_part) -> Callable[list[dict]]:
     return _popul_parts
 
 def randw(len: int = 8):
-    return uuid4().hex[:8]
+    return uuid4().hex[:len]
