@@ -82,45 +82,59 @@ func (w *CoursesWrapper) GetById(c context.Context, id string) (entities.Course,
 func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pageSize int) ([]entities.Course, int, error) {
 	q := tx.Q(c, w.dbPool)
 
-	const query = `
-		SELECT c.id, c.title, c.description, c.keywords, c.starts_at, c.ends_at
-		FROM courses AS c
-		JOIN courses_participants AS p ON c.id = p.course_id
-		WHERE p.account_id = $1
-		ORDER BY c.starts_at DESC
-		LIMIT $2 OFFSET $3
-	`
-
-	rows, err := q.Query(c, query, accId, page, pageSize)
-	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get courses paged: %w", err)
-	}
-
-	courses, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.Course])
-	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get courses paged: %w", err)
-	}
-
-	const query2 = `
+	const queryCount = `
 		SELECT COUNT(*) AS total_count
-		FROM courses as c
-		JOIN courses_participants AS p ON c.id = p.course_id
-		WHERE p.account_id = $1
+		FROM courses_participants
+		WHERE account_id = $1
 	`
 
 	var totalCount int
-	err = q.QueryRow(c, query2, accId).Scan(&totalCount)
+	err := q.QueryRow(c, queryCount, accId).Scan(&totalCount)
 	if err != nil {
-		return nil, 0, fmt.Errorf("Failed to count course number: %w", err)
+		return nil, 0, fmt.Errorf("failed to count courses for account %q: %w", accId, err)
 	}
 
-	// Calculating total page number
+	// Calculating total pages number
 	totalPages := totalCount / pageSize
 	if totalCount%pageSize != 0 {
 		totalPages++
 	}
 
-	return courses, totalPages, nil
+	if page > totalPages {
+		page = totalPages
+	}
+
+	const query = `
+		SELECT
+			c.id,
+			c.title,
+			c.description,
+			c.keywords,
+			c.starts_at,
+			c.ends_at,
+			m.managers
+		FROM courses_participants AS p
+		JOIN courses AS c ON c.id = p.course_id
+		LEFT JOIN LATERAL (
+			SELECT COALESCE(array_agg(cm.account_id), '{}') AS managers
+			FROM courses_managers AS cm
+			WHERE cm.course_id = c.id
+		) AS m ON true
+		WHERE p.account_id = $1
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := q.Query(c, query, accId, pageSize, (page-1)*pageSize)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get courses: %w", err)
+	}
+
+	crss, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.Course])
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to collect courses: %w", err)
+	}
+
+	return crss, totalPages, nil
 }
 
 func (w *CoursesWrapper) Modify(c context.Context, crs *entities.Course) error {
@@ -235,6 +249,7 @@ func (w *CoursesWrapper) AddParticipants(c context.Context, crsId string, accIds
 func (w *CoursesWrapper) GetParticipantsPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error) {
 	q := tx.Q(c, w.dbPool)
 
+	// TODO: rename to queryCount
 	const query2 = `
 		SELECT COUNT(*) AS total_count
 		FROM courses_participants
