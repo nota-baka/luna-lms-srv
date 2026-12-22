@@ -27,7 +27,7 @@ type Account interface {
 type Course interface {
 	Add(g *gin.Context)
 	GetById(g *gin.Context)
-	// GetPaged(g *gin.Context)
+	GetPaged(g *gin.Context)
 	// Modify(g *gin.Context)
 	// Remove(g *gin.Context)
 	// Restore(g *gin.Context)

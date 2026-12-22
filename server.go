@@ -128,6 +128,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			crs.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
 			crs.PUT("/add", apiw.Course().Add)
 			crs.GET("/:id/get", apiw.Course().GetById)
+			crs.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Course().GetPaged)
 
 			part := crs.Group("/:id/participants")
 			part.PUT("/add", apiw.Course().AddParticipants)

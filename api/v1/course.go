@@ -140,6 +140,45 @@ func (w *CourseWrapper) GetById(g *gin.Context) {
 	})
 }
 
+type ResponseCourseGetPaged struct {
+	Courses     []entities.Course `json:"courses"`
+	CurrentPage int               `json:"current_page"`
+	TotalPages  int               `json:"total_pages"`
+}
+
+func (w *CourseWrapper) GetPaged(g *gin.Context) {
+	actorId, ok := g.Request.Context().Value("account_id").(string)
+	if !ok {
+		g.Error(fmt.Errorf("failed to extract actor id from context"))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
+		return
+	}
+
+	// Validation of query params is handled in middleware
+	pnStr := g.DefaultQuery("page_number", "1")
+	pageNumber, _ := strconv.Atoi(pnStr)
+
+	pgStr := g.DefaultQuery("page_limit", "100")
+	pageLimit, _ := strconv.Atoi(pgStr)
+
+	crss, totalPages, err := w.dbw.Courses().GetPaged(g.Request.Context(), actorId, pageNumber, pageLimit)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get courses: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	if pageNumber > totalPages {
+		pageNumber = totalPages
+	}
+
+	g.JSON(http.StatusOK, ResponseCourseGetPaged{
+		Courses:     crss,
+		CurrentPage: pageNumber,
+		TotalPages:  totalPages,
+	})
+}
+
 type RequestCourseAddStudents struct {
 	AccountsIds []string `json:"accounts_ids" binding:"required"`
 }
