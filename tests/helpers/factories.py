@@ -131,5 +131,39 @@ def popul_parts(make_acc, add_crs_part) -> Callable[list[dict]]:
 
     return _popul_parts
 
+@pytest.fixture
+def make_client_with_acc(
+    base_url: str,
+    make_acc,
+    timeout: float = 10.0,
+) -> Callable[[str], tuple[httpx.Client, dict]]:
+    created_clients: list[httpx.Client] = []
+
+    def _make_client_with_acc(role: str = "student") -> tuple[httpx.Client, dict]:
+        acc = make_acc(role=role)
+        cookies = httpx.Cookies()
+
+        with httpx.Client(base_url=base_url, timeout=timeout) as login_client:
+            resp = login_client.post(
+                "/api/v1/auth/login",
+                json={
+                    "email": acc["email"],
+                    "password": acc["password"],
+                },
+            )
+            resp.raise_for_status()
+            cookies = httpx.Cookies(login_client.cookies)
+
+        client = httpx.Client(base_url=base_url, cookies=cookies, timeout=timeout)
+        created_clients.append(client)
+        return client, acc
+
+    try:
+        yield _make_client_with_acc
+    finally:
+        for client in created_clients:
+            client.close()
+
+
 def randw(len: int = 8):
     return uuid4().hex[:len]
