@@ -58,3 +58,30 @@ def test_course_participants_get_paged_success(admin_client: httpx.Client, make_
         assert isinstance(body["current_page"], int) and body["current_page"] and body["current_page"] > 0
 
         assert body["total_pages"] == expected_total_pages
+
+@pytest.mark.parametrize(
+    "crs_id,as_admin,page_number,page_size,status", [
+        ("", False, 1, 10, 403),
+        ("bad_id", True, 1, 10, 404),
+        ("", True, -10, 10, 400),
+        ("", True, 0, 10, 400),
+        ("", True, 1, -10, 400),
+        ("", True, 1, 0, 400),
+    ], ids=["unauthorised_client", "bad_course_id", "negative_page_number", "zero_page_number", "negative_page_limit", "zero_page_limit"]
+)
+def test_course_participants_get_paged_success(admin_client: httpx.Client, rand_client: httpx.Client, make_crs, popul_parts, crs_id: str, as_admin: bool, page_number: int, page_size: int, status: int):
+    if crs_id == "":
+        crs = make_crs()
+        crs_id = crs["id"]
+        popul_parts(crs_id=crs["id"], parts_num=1)
+
+    client: httpx.Client
+    if as_admin:
+        client = admin_client
+    else:
+        client = rand_client
+
+    resp: Response = client.get(f"/api/v1/course/{crs_id}/participants/get/paged?page_number={page_number}&page_limit={page_size}")
+
+    assert_error(resp, status)
+
