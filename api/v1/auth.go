@@ -74,8 +74,8 @@ func (w *AuthWrapper) Login(g *gin.Context) {
 		}
 
 		// TODO: Make domain configurable
-		g.SetCookie("token", base64.StdEncoding.EncodeToString(token), 60*5, "/", "", !w.debugMode, true)
-		g.SetCookie("device_id", device.Id, 60*60*30, "/", "", !w.debugMode, false)
+		g.SetCookie("token", base64.StdEncoding.EncodeToString(token), 60*60*24*60, "/", "", !w.debugMode, true)
+		g.SetCookie("device_id", device.Id, 60*60*24*60, "/", "", !w.debugMode, false)
 		g.JSON(http.StatusOK, ResponseLogin{
 			AccountId: account.Id,
 			Email:     account.Email,
