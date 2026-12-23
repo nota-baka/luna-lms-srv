@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict JRbwYXcvxkOZdBADcQsbAMwHjHb3859tlwAk5tBihinHr76Ipd8hYrmTPQaxwzB
+\restrict qtMMdKiLANLB0gFalv88y9HnobngGdLhjdF5HsgZ4qpZuVP91pvowBoZYnM8rRT
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -76,6 +76,11 @@ COPY public.courses_managers (account_id, course_id) FROM stdin;
 --
 
 COPY public.courses_participants (account_id, course_id, confirmed) FROM stdin;
+01a22828-049b-7cd8-b20e-ac217207a763	01a2751f-b156-738c-9935-0cb0ff9cd444	f
+01a22828-049b-7cd8-b20e-ac217207a763	01a2751f-b156-7867-97be-73e3b7a9ece5	f
+01a22828-049b-7cd8-b20e-ac217207a763	01a2751f-b156-7886-836e-0811c803fbdb	f
+01a22828-049b-7cd8-b20e-ac217207a763	01a2751f-b156-7892-a18b-6f3767ec6da3	f
+01a22828-049b-7cd8-b20e-ac217207a763	01a2751f-b156-789b-9065-1524a6f73676	f
 \.
 
 
@@ -164,5 +169,5 @@ COPY public.tasks_sessions (id, task_id, account_id, started_at, ended_at) FROM 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict JRbwYXcvxkOZdBADcQsbAMwHjHb3859tlwAk5tBihinHr76Ipd8hYrmTPQaxwzB
+\unrestrict qtMMdKiLANLB0gFalv88y9HnobngGdLhjdF5HsgZ4qpZuVP91pvowBoZYnM8rRT
 
