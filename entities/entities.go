@@ -54,10 +54,10 @@ type Course struct {
 }
 
 type Task struct {
-	Id             string `json:"id" db:"id"`
-	Title          string `json:"title" db:"title"`
-	Visible        bool   `json:"visible" db:"visible"`
-	StartsAt       string `json:"starts_at" db:"starts_at"`
-	EndsAt         string `json:"ends_at" db:"ends_at"`
-	MaxSessionTime int    `json:"max_session_time" db:"max_session_time"`
+	Id             string     `json:"id" db:"id"`
+	Title          string     `json:"title" db:"title"`
+	Visible        bool       `json:"visible" db:"visible"`
+	StartsAt       *time.Time `json:"starts_at" db:"starts_at"`
+	EndsAt         *time.Time `json:"ends_at" db:"ends_at"`
+	MaxSessionTime int        `json:"max_session_time" db:"max_session_time"`
 }
