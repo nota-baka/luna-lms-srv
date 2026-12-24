@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict HAOlis8iyEdhDfcg7ZFjP7aiI9lXEfQB74GKlOwYtn7onybVtzSBgm1ROunfH2w
+\restrict Ea9fXxVT4D40qfothZAM058cC03qSyQrwOouLwJZRNA1Hexig2djx3zagw3ajej
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -286,6 +286,7 @@ CREATE TABLE public.tasks (
     starts_at timestamp with time zone CONSTRAINT tasks_started_at_not_null NOT NULL,
     ends_at timestamp with time zone,
     max_session_time integer,
+    course_id uuid NOT NULL,
     CONSTRAINT tasks_check CHECK ((starts_at < ends_at))
 );
 
@@ -619,6 +620,14 @@ ALTER TABLE ONLY public.tasks_answers
 
 
 --
+-- Name: tasks tasks_course_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: testuser
+--
+
+ALTER TABLE ONLY public.tasks
+    ADD CONSTRAINT tasks_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.courses(id);
+
+
+--
 -- Name: tasks_questions tasks_questions_task_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: testuser
 --
 
@@ -646,5 +655,5 @@ ALTER TABLE ONLY public.tasks_sessions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict HAOlis8iyEdhDfcg7ZFjP7aiI9lXEfQB74GKlOwYtn7onybVtzSBgm1ROunfH2w
+\unrestrict Ea9fXxVT4D40qfothZAM058cC03qSyQrwOouLwJZRNA1Hexig2djx3zagw3ajej
 
