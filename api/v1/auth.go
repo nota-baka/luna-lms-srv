@@ -63,7 +63,7 @@ func (w *AuthWrapper) Login(g *gin.Context) {
 			TokenHash:      cryptohelpers.HashToken(token),
 			TokenExpiresAt: curTime.Add(time.Minute * 10),
 		}
-		if err := w.dbw.Devices().Add(g.Request.Context(), &device); err != nil {
+		if err := w.dbw.Devices().Add(g.Request.Context(), device); err != nil {
 			g.Error(fmt.Errorf("failed to add device: %w", err))
 			g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
 			return
@@ -90,7 +90,7 @@ func (w *AuthWrapper) Login(g *gin.Context) {
 		AccountId: account.Id,
 		ExpiresAt: time.Now().Add(time.Minute * 5),
 	}
-	err = w.dbw.TOTPsAttempts().Add(g.Request.Context(), &totpAttempt)
+	err = w.dbw.TOTPsAttempts().Add(g.Request.Context(), totpAttempt)
 	if err != nil {
 		g.Error(fmt.Errorf("failed to add totp attempt: %w", err))
 		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())

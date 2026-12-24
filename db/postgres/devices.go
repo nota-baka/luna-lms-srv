@@ -15,7 +15,7 @@ type DevicesWrapper struct {
 	dbPool *pgxpool.Pool
 }
 
-func (w *DevicesWrapper) Add(c context.Context, dev *entities.Device) error {
+func (w *DevicesWrapper) Add(c context.Context, dev entities.Device) error {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
@@ -31,7 +31,7 @@ func (w *DevicesWrapper) Add(c context.Context, dev *entities.Device) error {
 	return nil
 }
 
-func (w *DevicesWrapper) GetById(c context.Context, id string) (*entities.Device, error) {
+func (w *DevicesWrapper) GetById(c context.Context, id string) (entities.Device, error) {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
@@ -42,15 +42,15 @@ func (w *DevicesWrapper) GetById(c context.Context, id string) (*entities.Device
 
 	rows, err := q.Query(c, query, id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get device by id: %w", err)
+		return entities.Device{}, fmt.Errorf("failed to get device by id: %w", err)
 	}
 
 	dev, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.Device])
 	if err != nil {
-		return nil, fmt.Errorf("failed to get device by id: %w", err)
+		return entities.Device{}, fmt.Errorf("failed to get device by id: %w", err)
 	}
 
-	return &dev, nil
+	return dev, nil
 }
 
 func (w *DevicesWrapper) GetByAccountId(c context.Context, id string) ([]entities.Device, error) {
@@ -76,7 +76,7 @@ func (w *DevicesWrapper) GetByAccountId(c context.Context, id string) ([]entitie
 	return devs, nil
 }
 
-func (w *DevicesWrapper) Modify(c context.Context, dev *entities.Device) error {
+func (w *DevicesWrapper) Modify(c context.Context, dev entities.Device, flags entities.DeviceFlag) error {
 	var (
 		clauses []string
 		args    []any
@@ -88,13 +88,13 @@ func (w *DevicesWrapper) Modify(c context.Context, dev *entities.Device) error {
 		clauses = append(clauses, fmt.Sprintf("%s = $%d", col, len(args)))
 	}
 
-	if !dev.LastOnlineAt.IsZero() {
+	if !flags.LastOnlineAt {
 		addClause("last_online_at", dev.LastOnlineAt)
 	}
-	if dev.TokenHash != nil {
+	if !flags.TokenHash {
 		addClause("session_token_hash", dev.TokenHash)
 	}
-	if !dev.TokenExpiresAt.IsZero() {
+	if !flags.TokenExpiresAt {
 		addClause("session_expires_at", dev.TokenExpiresAt)
 	}
 

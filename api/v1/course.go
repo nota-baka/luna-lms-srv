@@ -21,7 +21,7 @@ type RequestCourseAdd struct {
 	Title       string     `json:"title" binding:"required"`
 	Description string     `json:"description" binding:"required"`
 	Keywords    []string   `json:"keywords" binding:"required"`
-	StartsAt    *time.Time `json:"starts_at" binding:"required"`
+	StartsAt    time.Time  `json:"starts_at" binding:"required"`
 	EndsAt      *time.Time `json:"ends_at"`
 	Managers    []string   `json:"course_managers"`
 }
@@ -78,7 +78,7 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 		Managers:    body.Managers,
 	}
 
-	if err := w.dbw.Courses().Add(g.Request.Context(), &crs); err != nil {
+	if err := w.dbw.Courses().Add(g.Request.Context(), crs); err != nil {
 		g.Error(fmt.Errorf("failed to add course: %w", err))
 		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
 		return
@@ -134,7 +134,7 @@ func (w *CourseWrapper) GetById(g *gin.Context) {
 		Title:       crs.Title,
 		Description: crs.Description,
 		Keywords:    crs.Keywords,
-		StartsAt:    crs.StartsAt,
+		StartsAt:    &crs.StartsAt,
 		EndsAt:      crs.EndsAt,
 		Managers:    crs.Managers,
 	})

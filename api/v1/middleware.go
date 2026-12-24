@@ -10,6 +10,7 @@ import (
 
 	"Luna.LMS/server/cryptohelpers"
 	"Luna.LMS/server/db"
+	"Luna.LMS/server/entities"
 	"github.com/gin-gonic/gin"
 )
 
@@ -61,7 +62,8 @@ func (w *MiddlewareWrapper) Authenticator() gin.HandlerFunc {
 			device.LastOnlineAt = cur
 			device.TokenHash = newTokenHash
 			device.TokenExpiresAt = cur.Add(time.Minute * 10)
-			if err := w.dbw.Devices().Modify(g.Request.Context(), device); err != nil {
+			flags := entities.DeviceFlag{}
+			if err := w.dbw.Devices().Modify(g.Request.Context(), device, flags); err != nil {
 				g.Error(fmt.Errorf("failed to modify device: %w", err))
 				g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
 				return

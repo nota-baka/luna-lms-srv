@@ -18,6 +18,7 @@ type PostgresWrapper struct {
 	totpsAttemptsWrapper *TOTPsAttemptsWrapper
 	devicesWrapper       *DevicesWrapper
 	coursesWrapper       *CoursesWrapper
+	tasksWrapper         *TasksWrapper
 }
 
 func (w *PostgresWrapper) Close() error {
@@ -45,6 +46,10 @@ func (w *PostgresWrapper) Courses() db.Courses {
 	return w.coursesWrapper
 }
 
+func (w *PostgresWrapper) Tasks() db.Tasks {
+	return w.tasksWrapper
+}
+
 func (w *PostgresWrapper) TxMiddleware() gin.HandlerFunc {
 	return middleware.WrapTx(w.dbPool)
 }
@@ -62,5 +67,6 @@ func NewPostgresWrapper(pool *pgxpool.Pool) (*PostgresWrapper, error) {
 		totpsAttemptsWrapper: &TOTPsAttemptsWrapper{dbPool: pool},
 		devicesWrapper:       &DevicesWrapper{dbPool: pool},
 		coursesWrapper:       &CoursesWrapper{dbPool: pool},
+		tasksWrapper:         &TasksWrapper{dbPool: pool},
 	}, nil
 }

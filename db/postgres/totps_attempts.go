@@ -15,7 +15,7 @@ type TOTPsAttemptsWrapper struct {
 	dbPool *pgxpool.Pool
 }
 
-func (w *TOTPsAttemptsWrapper) Add(c context.Context, attempt *entities.TOTPAttempt) error {
+func (w *TOTPsAttemptsWrapper) Add(c context.Context, attempt entities.TOTPAttempt) error {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
@@ -31,7 +31,7 @@ func (w *TOTPsAttemptsWrapper) Add(c context.Context, attempt *entities.TOTPAtte
 	return nil
 }
 
-func (w *TOTPsAttemptsWrapper) GetById(c context.Context, id string) (*entities.TOTPAttempt, error) {
+func (w *TOTPsAttemptsWrapper) GetById(c context.Context, id string) (entities.TOTPAttempt, error) {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
@@ -42,19 +42,19 @@ func (w *TOTPsAttemptsWrapper) GetById(c context.Context, id string) (*entities.
 
 	rows, err := q.Query(c, query, id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get totp attempt by id: %w", err)
+		return entities.TOTPAttempt{}, fmt.Errorf("failed to get totp attempt by id: %w", err)
 	}
 
 	attempt, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.TOTPAttempt])
 	if err != nil {
-		return nil, fmt.Errorf("failed to get totp attempt by id: %w", err)
+		return entities.TOTPAttempt{}, fmt.Errorf("failed to get totp attempt by id: %w", err)
 	}
 
-	return &attempt, nil
+	return attempt, nil
 }
 
 // TODO: rewrite with querier and pgx functions
-func (w *TOTPsAttemptsWrapper) Modify(c context.Context, attempt *entities.TOTPAttempt) error {
+func (w *TOTPsAttemptsWrapper) Modify(c context.Context, attempt entities.TOTPAttempt, flags entities.TOTPAttemptFlag) error {
 	var (
 		clauses []string
 		args    []any
@@ -66,7 +66,7 @@ func (w *TOTPsAttemptsWrapper) Modify(c context.Context, attempt *entities.TOTPA
 		clauses = append(clauses, fmt.Sprintf("%s = $%d", col, len(args)))
 	}
 
-	if !attempt.ExpiresAt.IsZero() {
+	if !flags.ExpiresAt {
 		addClause("expires_at", attempt.ExpiresAt)
 	}
 

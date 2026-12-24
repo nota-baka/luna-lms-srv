@@ -21,14 +21,14 @@ type Accounts interface {
 type TOTPs interface {
 	Add(c context.Context, totp entities.TOTP) error
 	GetByAccountId(c context.Context, id string) (entities.TOTP, error)
-	Modify(c context.Context, totp entities.TOTP, flags entities.TOTP) error
+	Modify(c context.Context, totp entities.TOTP, flags entities.TOTPFlag) error
 	RemoveById(c context.Context, id string) error
 }
 
 type TOTPsAttempts interface {
 	Add(c context.Context, attempt entities.TOTPAttempt) error
 	GetById(c context.Context, id string) (entities.TOTPAttempt, error)
-	Modify(c context.Context, attempt entities.TOTPAttempt) error
+	Modify(c context.Context, attempt entities.TOTPAttempt, flags entities.TOTPAttemptFlag) error
 	RemoveById(c context.Context, id string) error
 }
 
@@ -41,10 +41,10 @@ type Devices interface {
 }
 
 type Courses interface {
-	Add(c context.Context, crs entities.Course, flags entities.CourseFlag) error
+	Add(c context.Context, crs entities.Course) error
 	GetById(c context.Context, id string) (entities.Course, error)
 	GetPaged(c context.Context, accId string, page int, pageSize int) ([]entities.Course, int, error)
-	Modify(c context.Context, crs entities.Course) error
+	Modify(c context.Context, crs entities.Course, flags entities.CourseFlag) error
 	Remove(c context.Context, id string) error
 
 	AddParticipants(c context.Context, crsId string, accIds []string) error
@@ -56,9 +56,9 @@ type Courses interface {
 }
 
 type Tasks interface {
-	Add(c context.Context, task entities.Task, crsId string, onlyVisible bool) error
-	GetPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Task, int, error)
-	Modify(c context.Context, task entities.Task) error
+	Add(c context.Context, task entities.Task, crsId string) error
+	GetPaged(c context.Context, crsId string, onlyVisible bool, page int, pageSize int) ([]entities.Task, int, error)
+	Modify(c context.Context, task entities.Task, flags entities.TaskFlag) error
 	Remove(c context.Context, id string) error
 
 	// GetScore(c context.Context, taskId string) (int, int, error)

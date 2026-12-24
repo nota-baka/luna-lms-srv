@@ -44,20 +44,20 @@ type TOTPAttempt struct {
 }
 
 type Course struct {
-	Id          string    `json:"id" db:"id"`
-	Title       string    `json:"title" db:"title"`
-	Description string    `json:"description" db:"description"`
-	Keywords    []string  `json:"keywords" db:"keywords"`
-	StartsAt    time.Time `json:"starts_at" db:"starts_at"`
-	EndsAt      time.Time `json:"ends_at" db:"ends_at"`
-	Managers    []string  `json:"managers" db:"managers"`
+	Id          string     `json:"id" db:"id"`
+	Title       string     `json:"title" db:"title"`
+	Description string     `json:"description" db:"description"`
+	Keywords    []string   `json:"keywords" db:"keywords"`
+	StartsAt    time.Time  `json:"starts_at" db:"starts_at"`
+	EndsAt      *time.Time `json:"ends_at" db:"ends_at"`
+	Managers    []string   `json:"managers" db:"managers"`
 }
 
 type Task struct {
-	Id             string    `json:"id" db:"id"`
-	Title          string    `json:"title" db:"title"`
-	Visible        bool      `json:"visible" db:"visible"`
-	StartsAt       time.Time `json:"starts_at" db:"starts_at"`
-	EndsAt         time.Time `json:"ends_at" db:"ends_at"`
-	MaxSessionTime int       `json:"max_session_time" db:"max_session_time"`
+	Id             string     `json:"id" db:"id"`
+	Title          string     `json:"title" db:"title"`
+	Visible        bool       `json:"visible" db:"visible"`
+	StartsAt       time.Time  `json:"starts_at" db:"starts_at"`
+	EndsAt         *time.Time `json:"ends_at" db:"ends_at"`
+	MaxSessionTime int        `json:"max_session_time" db:"max_session_time"`
 }

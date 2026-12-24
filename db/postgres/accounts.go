@@ -15,9 +15,9 @@ type AccountsWrapper struct {
 	dbPool *pgxpool.Pool
 }
 
-func (w *AccountsWrapper) Add(c context.Context, acc *entities.Account) error {
+func (w *AccountsWrapper) Add(c context.Context, acc entities.Account) error {
 	q := tx.Q(c, w.dbPool)
-	
+
 	const query = `
 		INSERT INTO accounts (id, role, name, email_address, password_hash)
 		VALUES ($1, $2, $3, $4, $5)
@@ -31,9 +31,9 @@ func (w *AccountsWrapper) Add(c context.Context, acc *entities.Account) error {
 	return nil
 }
 
-func (w *AccountsWrapper) GetById(c context.Context, id string) (*entities.Account, error) {
+func (w *AccountsWrapper) GetById(c context.Context, id string) (entities.Account, error) {
 	q := tx.Q(c, w.dbPool)
-	
+
 	const query = `
 		SELECT id, role, name, email_address, password_hash
 		FROM accounts
@@ -42,20 +42,20 @@ func (w *AccountsWrapper) GetById(c context.Context, id string) (*entities.Accou
 
 	rows, err := q.Query(c, query, id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get account by id: %w,", err)
+		return entities.Account{}, fmt.Errorf("failed to get account by id: %w,", err)
 	}
 
 	acc, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.Account])
 	if err != nil {
-		return nil, fmt.Errorf("failed to get account by id: %w,", err)
+		return entities.Account{}, fmt.Errorf("failed to get account by id: %w,", err)
 	}
 
-	return &acc, nil
+	return acc, nil
 }
 
-func (w *AccountsWrapper) GetByDeviceId(c context.Context, id string) (*entities.Account, error) {
+func (w *AccountsWrapper) GetByDeviceId(c context.Context, id string) (entities.Account, error) {
 	q := tx.Q(c, w.dbPool)
-	
+
 	const query = `
 		SELECT a.id, a.role, a.name, a.email_address, a.password_hash
 		FROM accounts AS a
@@ -65,19 +65,19 @@ func (w *AccountsWrapper) GetByDeviceId(c context.Context, id string) (*entities
 
 	rows, err := q.Query(c, query, id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get account by device id: %w", err)
+		return entities.Account{}, fmt.Errorf("failed to get account by device id: %w", err)
 	}
 
 	acc, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.Account])
 	if err != nil {
-		return nil, fmt.Errorf("failed to get account device id: %w,", err)
+		return entities.Account{}, fmt.Errorf("failed to get account device id: %w,", err)
 	}
-	return &acc, nil
+	return acc, nil
 }
 
-func (w *AccountsWrapper) GetByEmail(c context.Context, email string) (*entities.Account, error) {
+func (w *AccountsWrapper) GetByEmail(c context.Context, email string) (entities.Account, error) {
 	q := tx.Q(c, w.dbPool)
-	
+
 	const query = `
 		SELECT id, role, name, email_address, password_hash
 		FROM accounts
@@ -86,18 +86,18 @@ func (w *AccountsWrapper) GetByEmail(c context.Context, email string) (*entities
 
 	rows, err := q.Query(c, query, email)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get account by email: %w,", err)
+		return entities.Account{}, fmt.Errorf("failed to get account by email: %w,", err)
 	}
 
 	acc, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.Account])
 	if err != nil {
-		return nil, fmt.Errorf("failed to get account by email: %w,", err)
+		return entities.Account{}, fmt.Errorf("failed to get account by email: %w,", err)
 	}
 
-	return &acc, nil
+	return acc, nil
 }
 
-func (w *AccountsWrapper) Modify(c context.Context, acc *entities.Account) error {
+func (w *AccountsWrapper) Modify(c context.Context, acc entities.Account, flags entities.AccountFlag) error {
 	var (
 		clauses []string
 		args    []any
@@ -109,16 +109,16 @@ func (w *AccountsWrapper) Modify(c context.Context, acc *entities.Account) error
 		clauses = append(clauses, fmt.Sprintf("%s = $%d", col, len(args)))
 	}
 
-	if acc.Role != "" {
+	if !flags.Role {
 		addClause("role", acc.Role)
 	}
-	if acc.Name != "" {
+	if !flags.Name {
 		addClause("name", acc.Name)
 	}
-	if acc.Email != "" {
+	if !flags.Email {
 		addClause("email_address", acc.Email)
 	}
-	if acc.PasswordHash != nil {
+	if !flags.PasswordHash {
 		addClause("password_hash", acc.PasswordHash)
 	}
 
@@ -145,7 +145,7 @@ func (w *AccountsWrapper) Modify(c context.Context, acc *entities.Account) error
 
 func (w *AccountsWrapper) RemoveById(c context.Context, id string) error {
 	q := tx.Q(c, w.dbPool)
-	
+
 	const query = `
 		DELETE
 		FROM accounts

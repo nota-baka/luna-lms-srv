@@ -15,7 +15,7 @@ type TOTPsWrapper struct {
 	dbPool *pgxpool.Pool
 }
 
-func (w *TOTPsWrapper) Add(c context.Context, totp *entities.TOTP) error {
+func (w *TOTPsWrapper) Add(c context.Context, totp entities.TOTP) error {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
@@ -31,7 +31,7 @@ func (w *TOTPsWrapper) Add(c context.Context, totp *entities.TOTP) error {
 	return nil
 }
 
-func (w *TOTPsWrapper) GetByAccountId(c context.Context, id string) (*entities.TOTP, error) {
+func (w *TOTPsWrapper) GetByAccountId(c context.Context, id string) (entities.TOTP, error) {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
@@ -42,18 +42,18 @@ func (w *TOTPsWrapper) GetByAccountId(c context.Context, id string) (*entities.T
 
 	rows, err := q.Query(c, query, id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get totp by account id: %w", err)
+		return entities.TOTP{}, fmt.Errorf("failed to get totp by account id: %w", err)
 	}
 
 	totp, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.TOTP])
 	if err != nil {
-		return nil, fmt.Errorf("failed to get totp by account id: %w", err)
+		return entities.TOTP{}, fmt.Errorf("failed to get totp by account id: %w", err)
 	}
 
-	return &totp, nil
+	return totp, nil
 }
 
-func (w *TOTPsWrapper) Modify(c context.Context, totp *entities.TOTP) error {
+func (w *TOTPsWrapper) Modify(c context.Context, totp entities.TOTP, flags entities.TOTPFlag) error {
 	var (
 		clauses []string
 		args    []any
@@ -65,19 +65,19 @@ func (w *TOTPsWrapper) Modify(c context.Context, totp *entities.TOTP) error {
 		clauses = append(clauses, fmt.Sprintf("%s = $%d", col, len(args)))
 	}
 
-	if totp.LastUsedStep != 0 {
+	if !flags.LastUsedStep {
 		addClause("last_used_step", totp.LastUsedStep)
-		if totp.FailedAttempts == 0 {
+		if !flags.FailedAttempts {
 			addClause("failed_attempts", totp.FailedAttempts)
 		}
 	}
-	if totp.FailedAttempts != 0 {
+	if !flags.FailedAttempts {
 		addClause("failed_attempts", totp.FailedAttempts)
 	}
-	if !totp.LockedUntil.IsZero() {
+	if !flags.LockedUntil {
 		addClause("locked_until", totp.LockedUntil)
 	}
-	if totp.Confirmed != false {
+	if !flags.Confirmed {
 		addClause("confirmed", totp.Confirmed)
 	}
 

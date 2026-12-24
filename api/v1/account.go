@@ -78,7 +78,7 @@ func (w *AccountWrapper) Add(g *gin.Context) {
 	}
 
 	// Try adding account to database
-	if err := w.dbw.Accounts().Add(g.Request.Context(), &acc); err != nil {
+	if err := w.dbw.Accounts().Add(g.Request.Context(), acc); err != nil {
 		g.Error(fmt.Errorf("failed to add account: %w", err))
 		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
 		return
@@ -200,8 +200,14 @@ func (w *AccountWrapper) Modify(g *gin.Context) {
 		Email:        body.EmailAddress,
 		PasswordHash: passhash,
 	}
+	flags := entities.AccountFlag{
+		Role:         body.Role == "",
+		Name:         body.Name == "",
+		Email:        body.EmailAddress == "",
+		PasswordHash: body.Password == "",
+	}
 
-	err := w.dbw.Accounts().Modify(g.Request.Context(), &acc)
+	err := w.dbw.Accounts().Modify(g.Request.Context(), acc, flags)
 	if err != nil {
 		g.Error(fmt.Errorf("failed to modify account: %w", err))
 		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())

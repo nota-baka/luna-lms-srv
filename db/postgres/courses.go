@@ -15,7 +15,7 @@ type CoursesWrapper struct {
 	dbPool *pgxpool.Pool
 }
 
-func (w *CoursesWrapper) Add(c context.Context, crs *entities.Course) error {
+func (w *CoursesWrapper) Add(c context.Context, crs entities.Course) error {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
@@ -137,7 +137,7 @@ func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pag
 	return crss, totalPages, nil
 }
 
-func (w *CoursesWrapper) Modify(c context.Context, crs *entities.Course) error {
+func (w *CoursesWrapper) Modify(c context.Context, crs entities.Course, flags entities.CourseFlag) error {
 	var (
 		clauses []string
 		args    []any
@@ -149,19 +149,19 @@ func (w *CoursesWrapper) Modify(c context.Context, crs *entities.Course) error {
 		clauses = append(clauses, fmt.Sprintf("%s = $%d", col, len(args)))
 	}
 
-	if crs.Title != "" {
+	if !flags.Title {
 		addClause("title", crs.Title)
 	}
-	if crs.Description != "" {
+	if !flags.Description {
 		addClause("description", crs.Description)
 	}
-	if len(crs.Keywords) != 0 {
+	if !flags.Keywords {
 		addClause("keywords", crs.Keywords)
 	}
-	if crs.StartsAt != nil {
+	if !flags.StartsAt {
 		addClause("starts_at", crs.StartsAt)
 	}
-	if crs.EndsAt != nil {
+	if !flags.EndsAt {
 		addClause("ends_at", crs.EndsAt)
 	}
 
