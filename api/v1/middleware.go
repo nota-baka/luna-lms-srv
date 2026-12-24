@@ -66,7 +66,7 @@ func (w *MiddlewareWrapper) Authenticator() gin.HandlerFunc {
 				g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
 				return
 			}
-			g.SetCookie("token", base64.StdEncoding.EncodeToString(newToken), 60*5, "/", "", !w.debugMode, true)
+			g.SetCookie("token", base64.StdEncoding.EncodeToString(newToken), 60*60*24*30, "/", "", !w.debugMode, true)
 		}
 		account, err := w.dbw.Accounts().GetByDeviceId(g.Request.Context(), device.Id)
 		if err != nil {
