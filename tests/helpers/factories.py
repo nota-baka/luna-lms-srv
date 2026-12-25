@@ -164,6 +164,8 @@ def make_client_with_acc(
         for client in created_clients:
             client.close()
 
-
 def randw(len: int = 8):
     return uuid4().hex[:len]
+
+def rel_isotime(days: int = 5):
+    return datetime.now(tz=ZoneInfo("Asia/Singapore")) + timedelta(days=days)
