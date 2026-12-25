@@ -164,6 +164,25 @@ def make_client_with_acc(
         for client in created_clients:
             client.close()
 
+@pytest.fixture
+def make_task(admin_client: httpx.Client) -> Callable[[str,bool,str,str,int], dict]:
+    def _make_task(crs_id: str, title: str = None, visible: bool = False, starts_at: str = None, ends_at: str = None, max_session_time: int = None) -> dict:
+        task: dict
+        task["title"] = title if title is not None else randw()
+        task["visible"] = visible
+        task["starts_at"] = starts_at
+        if ends_at is not None:
+            task["ends_at"] = ends_at
+        if max_session_time is not None:
+            task["max_session_time"] = max_session_time
+
+        resp = admin_client.put(f"/api/v1/course/{crs_id}/task/add", json=task)
+        resp.raise_for_status()
+
+        task["id"] = task["task_id"]
+        return task
+
+
 def randw(len: int = 8):
     return uuid4().hex[:len]
 
