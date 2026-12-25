@@ -36,6 +36,16 @@ type Course interface {
 	// RemoveParticipants(g *gin.Context)
 }
 
+type Task interface {
+	Add(g *gin.Context)
+	//GetPaged(g *gin.Context)
+	//Modify(g *gin.Context)
+	//Remove(g *gin.Context)
+
+	//LiveStart(g *gin.Context)
+	//LiveEnd(g *gin.Context)
+}
+
 type Middleware interface {
 	Authenticator() gin.HandlerFunc
 	PagedQueryParamsValidator() gin.HandlerFunc
@@ -46,5 +56,6 @@ type API interface {
 	Auth() Auth
 	Account() Account
 	Course() Course
+	Task() Task
 	Middleware() Middleware
 }

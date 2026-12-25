@@ -14,6 +14,7 @@ type APIv1Wrapper struct {
 	authWrapper    *AuthWrapper
 	accountWrapper *AccountWrapper
 	courseWrapper  *CourseWrapper
+	taskWrapper    *TasksWrapper
 	midwareWrapper *MiddlewareWrapper
 }
 
@@ -31,6 +32,10 @@ func (w *APIv1Wrapper) Account() api.Account {
 
 func (w *APIv1Wrapper) Course() api.Course {
 	return w.courseWrapper
+}
+
+func (w *APIv1Wrapper) Task() api.Task {
+	return w.taskWrapper
 }
 
 func (w *APIv1Wrapper) Middleware() api.Middleware {
@@ -51,5 +56,6 @@ func NewAPIv1Wrapper(dbw db.DB, serverMode config.ServerMode) (*APIv1Wrapper, er
 		authWrapper:    &AuthWrapper{dbw: dbw, debugMode: debugMode},
 		accountWrapper: &AccountWrapper{dbw: dbw, debugMode: debugMode},
 		courseWrapper:  &CourseWrapper{dbw: dbw, debugMode: debugMode},
+		taskWrapper:    &TasksWrapper{dbw: dbw, debugMode: debugMode},
 		midwareWrapper: &MiddlewareWrapper{dbw: dbw, debugMode: debugMode}}, nil
 }

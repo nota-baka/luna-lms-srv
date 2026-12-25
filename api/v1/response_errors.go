@@ -19,6 +19,7 @@ const (
 	RespErrNotAllParticipants
 	RespErrInvalidQueryString
 	RespErrInvalidPageRange
+	RespErrCoursePastEndDate
 )
 
 type PrettyRespErr struct {
@@ -59,7 +60,9 @@ func (e RespErr) Pretty() PrettyRespErr {
 	case RespErrInvalidQueryString:
 		return PrettyRespErr{"invalid_query_string", "invalid query string"}
 	case RespErrInvalidPageRange:
-		return PrettyRespErr{"invalid_page_range", "invalid_page_range"}
+		return PrettyRespErr{"invalid_page_range", "invalid page range"}
+	case RespErrCoursePastEndDate:
+		return PrettyRespErr{"course_past_end", "course past end date"}
 	default:
 		return PrettyRespErr{"unhandled_error", "unhandled error"}
 	}
