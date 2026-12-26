@@ -2,7 +2,6 @@ package apiv1
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 	"slices"
 	"strconv"
@@ -94,8 +93,6 @@ func (w *TasksWrapper) Add(g *gin.Context) {
 		MaxSessionTime: body.MaxSessionTime,
 	}
 
-	log.Println(task)
-
 	if err := w.dbw.Tasks().Add(g.Request.Context(), task, crsId); err != nil {
 		g.Error(fmt.Errorf("failed to add task: %w", err))
 		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
@@ -134,8 +131,6 @@ func (w *TasksWrapper) GetPaged(g *gin.Context) {
 	if pageNumber > totalPages {
 		pageNumber = totalPages
 	}
-
-	log.Println(tasks)
 
 	g.JSON(http.StatusOK, ResponseTaskGetPaged{
 		Tasks:       tasks,
