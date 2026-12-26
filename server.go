@@ -139,6 +139,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			task := crs.Group("/:id/task")
 			crs.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
 			task.PUT("/add", apiw.Task().Add)
+			task.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Task().GetPaged)
 		}
 	}
 

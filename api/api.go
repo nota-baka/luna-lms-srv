@@ -38,7 +38,7 @@ type Course interface {
 
 type Task interface {
 	Add(g *gin.Context)
-	//GetPaged(g *gin.Context)
+	GetPaged(g *gin.Context)
 	//Modify(g *gin.Context)
 	//Remove(g *gin.Context)
 

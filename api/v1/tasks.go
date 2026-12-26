@@ -2,8 +2,10 @@ package apiv1
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"slices"
+	"strconv"
 	"time"
 	"uuid"
 
@@ -92,6 +94,8 @@ func (w *TasksWrapper) Add(g *gin.Context) {
 		MaxSessionTime: body.MaxSessionTime,
 	}
 
+	log.Println(task)
+
 	if err := w.dbw.Tasks().Add(g.Request.Context(), task, crsId); err != nil {
 		g.Error(fmt.Errorf("failed to add task: %w", err))
 		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
@@ -99,4 +103,43 @@ func (w *TasksWrapper) Add(g *gin.Context) {
 	}
 
 	g.JSON(http.StatusOK, ResponseTaskAdd{TaskId: task.Id})
+}
+
+type ResponseTaskGetPaged struct {
+	Tasks       []entities.Task `json:"tasks"`
+	CurrentPage int             `json:"current_page"`
+	TotalPages  int             `json:"total_pages"`
+}
+
+func (w *TasksWrapper) GetPaged(g *gin.Context) {
+	actorId, _ := g.Request.Context().Value("account_id").(string)
+
+	crsId := g.Param("id")
+
+	status, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to validate account %q status for course %q: %w", actorId, crsId, err))
+		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
+		return
+	}
+
+	onlyVisible := status == entities.AccountRoleStudent
+
+	// Validation of query params is handled in middleware
+	pageNumber, _ := strconv.Atoi(g.DefaultQuery("page_number", "1"))
+	pageLimit, _ := strconv.Atoi(g.DefaultQuery("page_limit", "100"))
+
+	tasks, totalPages, err := w.dbw.Tasks().GetPaged(g.Request.Context(), crsId, onlyVisible, pageNumber, pageLimit)
+
+	if pageNumber > totalPages {
+		pageNumber = totalPages
+	}
+
+	log.Println(tasks)
+
+	g.JSON(http.StatusOK, ResponseTaskGetPaged{
+		Tasks:       tasks,
+		CurrentPage: pageNumber,
+		TotalPages:  totalPages,
+	})
 }
