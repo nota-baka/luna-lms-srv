@@ -53,7 +53,7 @@ func (w *TasksWrapper) Add(g *gin.Context) {
 
 	// Check if actor is allowed to modify course. Administrators and moderators skip status check
 	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
-		if err != nil || !slices.Contains(crs.Managers, actorId) { // Actor is not the course manager
+		if !slices.Contains(crs.Managers, actorId) { // Actor is not the course manager
 			g.Error(fmt.Errorf("failed to authorise account %q: %w", actorId, err))
 			g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
 			return
