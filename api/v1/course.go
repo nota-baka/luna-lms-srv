@@ -32,6 +32,7 @@ type ResponseCourseAdd struct {
 
 func (w *CourseWrapper) Add(g *gin.Context) {
 	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
+	// TODO: Remove this redundant check anywhere
 	if !ok {
 		g.Error(fmt.Errorf("failed to extract actor role from request context"))
 		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
@@ -229,13 +230,9 @@ func (w *CourseWrapper) AddParticipants(g *gin.Context) {
 }
 
 type ResponseCourseParticipantsGetPaged struct {
-	Accounts []struct {
-		Id           string `json:"id"`
-		Name         string `json:"name"`
-		EmailAddress string `json:"email"`
-	} `json:"accounts"`
-	CurrentPage int `json:"current_page"`
-	TotalPages  int `json:"total_pages"`
+	Accounts    []entities.AccountInfo `json:"accounts"`
+	CurrentPage int                    `json:"current_page"`
+	TotalPages  int                    `json:"total_pages"`
 }
 
 func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
@@ -290,27 +287,18 @@ func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
 		pageNumber = totalPages
 	}
 
-	// TODO: Temporary using anonymous struct, later replace with proper type
-	miniAccs := make([]struct {
-		Id           string `json:"id"`
-		Name         string `json:"name"`
-		EmailAddress string `json:"email"`
-	}, 0, len(accs))
+	accsInfo := make([]entities.AccountInfo, 0, len(accs))
 
 	for _, a := range accs {
-		miniAccs = append(miniAccs, struct {
-			Id           string "json:\"id\""
-			Name         string "json:\"name\""
-			EmailAddress string "json:\"email\""
-		}{
-			Id:           a.Id,
-			Name:         a.Name,
-			EmailAddress: a.Email,
+		accsInfo = append(accsInfo, entities.AccountInfo{
+			Id:    a.Id,
+			Name:  a.Name,
+			Email: a.Email,
 		})
 	}
 
 	g.JSON(http.StatusOK, ResponseCourseParticipantsGetPaged{
-		Accounts:    miniAccs,
+		Accounts:    accsInfo,
 		CurrentPage: pageNumber,
 		TotalPages:  totalPages,
 	})

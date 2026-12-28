@@ -20,6 +20,12 @@ type Account struct {
 	PasswordHash []byte      `db:"password_hash"`
 }
 
+type AccountInfo struct {
+	Id    string `json:"id" db:"id"`
+	Name  string `json:"name" db:"name"`
+	Email string `json:"email" db:"email_address"`
+}
+
 type Device struct {
 	Id             string    `db:"id"`
 	AccountId      string    `db:"account_id"`
