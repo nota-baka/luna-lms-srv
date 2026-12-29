@@ -150,7 +150,7 @@ student
 - Add course
 
 ```
-/api/v1/course/add PUT
+/api/v1/admin/course/add PUT
 ---
 {
     "title": string,
@@ -218,7 +218,7 @@ Only courses that actor has access to are fetched (see get course details by ID)
 - Modify course
 
 ```
-/api/v1/course/{id}/modify PATCH
+/api/v1/admin/course/{id}/modify PATCH
 ---
 {
     "title": string,                    // Optional
@@ -239,19 +239,7 @@ At least one field must be presented, only provided fields will be modified.
 - Remove course
 
 ```
-/api/v1/course/{id}/remove DELETE
----
-none
----
-none
----
-moderator+
-```
-
-- Restore removed course
-
-```
-/api/v1/course/{id}/restore POST
+/api/v1/admin/course/{id}/remove DELETE
 ---
 none
 ---
@@ -263,7 +251,7 @@ moderator+
 - Add participants to course
 
 ```
-/api/v1/course/{id}/participants/add PUT
+/api/v1/admin/course/{id}/participants/add PUT
 ---
 {
     "accounts_ids": array[string]
@@ -279,7 +267,7 @@ Only elegible actors can access course participants (see get course by id).
 - Get students from course (paged)
 
 ```
-/api/v1/course/{id}/participants/get/paged?page_number={int}&page_size={int} GET
+/api/v1/admin/course/{id}/participants/get/paged?page_number={int}&page_size={int} GET
 ---
 none
 ---
@@ -293,13 +281,13 @@ none
     "total_pages": int
 }
 ---
-moderator++
+student+
 ```
 
 - Remove participants from course
 
 ```
-/api/v1/course/{id}/participants/remove DELETE
+/api/v1/admin/course/{id}/participants/remove DELETE
 ---
 {
     "accounts_ids": array[string]
