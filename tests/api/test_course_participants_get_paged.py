@@ -84,4 +84,3 @@ def test_course_participants_get_paged_success(admin_client: httpx.Client, rand_
     resp: Response = client.get(f"/api/v1/course/{crs_id}/participants/get/paged?page_number={page_number}&page_limit={page_size}")
 
     assert_error(resp, status)
-

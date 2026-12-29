@@ -90,7 +90,7 @@ def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
         if len(managers) != 0:
             crs["course_managers"] = managers
 
-        resp = admin_client.put("/api/v1/course/add", json=crs)
+        resp = admin_client.put("/api/v1/admin/course/add", json=crs)
         resp.raise_for_status()
 
         body = resp.json()
@@ -106,7 +106,7 @@ def add_crs_part(admin_client: httpx.Client) -> Callable:
         json = {
             "accounts_ids": parts_ids
         }
-        resp = admin_client.put(f"/api/v1/course/{crs_id}/participants/add", json=json)
+        resp = admin_client.put(f"/api/v1/admin/course/{crs_id}/participants/add", json=json)
         resp.raise_for_status()
 
     return _add_crs_part

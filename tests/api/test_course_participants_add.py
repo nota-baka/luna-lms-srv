@@ -21,7 +21,7 @@ def test_course_participants_add_success(admin_client: httpx.Client, make_acc, m
         "accounts_ids": accs
     }
 
-    resp = admin_client.put(f"/api/v1/course/{crs["id"]}/participants/add", json=json)
+    resp = admin_client.put(f"/api/v1/admin/course/{crs["id"]}/participants/add", json=json)
 
     assert_error(resp, 204)
 
@@ -51,6 +51,6 @@ def test_course_participants_add_failure(admin_client: httpx.Client, rand_client
         "accounts_ids": accs
     }
 
-    resp = client.put(f"/api/v1/course/{crs_id}/participants/add", json=json)
+    resp = client.put(f"/api/v1/admin/course/{crs_id}/participants/add", json=json)
 
     assert_error(resp, status)
