@@ -31,16 +31,6 @@ type ResponseCourseAdd struct {
 }
 
 func (w *CourseWrapper) Add(g *gin.Context) {
-	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
-
-	// TODO: Make minimal required role be passed from separate middleware
-	if !authenticateRole(actorRole, entities.AccountRoleCourseManager, entities.AccountRoleModerator) {
-		g.Error(fmt.Errorf("actor is not authorised for account addtion: actor role is %q, target role is %q, minimal role is %q",
-			actorRole, entities.AccountRoleCourseManager, entities.AccountRoleModerator))
-		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
-		return
-	}
-
 	// Process request body
 	var body RequestCourseAdd
 	if err := g.ShouldBindJSON(&body); err != nil {
@@ -98,7 +88,7 @@ func (w *CourseWrapper) GetById(g *gin.Context) {
 	crsId := g.Param("id")
 
 	// Check if actor is allowed to get course details. Administrators and moderators skip status check
-	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
+	if actorRole.Compare(entities.AccountRoleModerator) > 0 {
 		_, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
 		if err != nil { // Actor is neither course participant nor manager
 			g.Error(fmt.Errorf("failed to authorise account %q: %w", actorId, err))
@@ -163,16 +153,7 @@ type RequestCourseAddStudents struct {
 }
 
 func (w *CourseWrapper) AddParticipants(g *gin.Context) {
-	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
-
 	crsId := g.Param("id")
-
-	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
-		g.Error(fmt.Errorf("actor is not authorised for account addtion: actor role is %q, target role is %q, minimal role is %q",
-			actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator))
-		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
-		return
-	}
 
 	var body RequestCourseAddStudents
 	if err := g.ShouldBindJSON(&body); err != nil {
@@ -215,7 +196,7 @@ func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
 	crsId := g.Param("id")
 
 	// Check if actor is allowed to get course details. Administrators and moderators skip status check
-	if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
+	if actorRole.Compare(entities.AccountRoleModerator) > 0 {
 		_, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
 		if err != nil { // Actor is neither course participant nor manager
 			g.Error(fmt.Errorf("failed to authorise account %q: %w", actorId, err))

@@ -125,13 +125,11 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			// /api/v1/course
 			crs := v1.Group("/course")
 			crs.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
-			crs.PUT("/add", apiw.Course().Add)
 			crs.GET("/:id/get", apiw.Course().GetById)
 			crs.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Course().GetPaged)
 
 			// /api/v1/course/:id/participants
 			part := crs.Group("/:id/participants")
-			part.PUT("/add", apiw.Course().AddParticipants)
 			part.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Course().GetParticipantsPaged)
 
 			// /api/v1/course/:id/task
@@ -140,13 +138,23 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			task.PUT("/add", apiw.Task().Add)
 			task.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Task().GetPaged)
 
+			// /api/v1/admin
 			admin := v1.Group("/admin")
 			admin.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator(), apiw.Middleware().Authoriser(entities.AccountRoleModerator))
 			{
+				// /api/v1/admin/account
 				acc := admin.Group("/account")
 				acc.PUT("/add", apiw.Account().Add)
 				acc.PATCH("/:id/modify", apiw.Account().Modify)
 				acc.DELETE("/:id/remove", apiw.Account().Remove)
+
+				// /api/v1/admin/course
+				crs := admin.Group("/course")
+				crs.PUT("/add", apiw.Course().Add)
+
+				// /api/v1/admin/course/:id/participants
+				part := crs.Group("/:id/participants")
+				part.PUT("/add", apiw.Course().AddParticipants)
 			}
 		}
 	}
