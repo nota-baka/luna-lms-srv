@@ -31,13 +31,7 @@ type ResponseCourseAdd struct {
 }
 
 func (w *CourseWrapper) Add(g *gin.Context) {
-	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
-	// TODO: Remove this redundant check anywhere
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor role from request context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
-		return
-	}
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	// TODO: Make minimal required role be passed from separate middleware
 	if !authenticateRole(actorRole, entities.AccountRoleCourseManager, entities.AccountRoleModerator) {
@@ -98,19 +92,8 @@ type ResponseCourseGetById struct {
 }
 
 func (w *CourseWrapper) GetById(g *gin.Context) {
-	actorId, ok := g.Request.Context().Value("account_id").(string)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor id from context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
-		return
-	}
-
-	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor role from context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
-		return
-	}
+	actorId, _ := g.Request.Context().Value("account_id").(string)
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	crsId := g.Param("id")
 
@@ -148,12 +131,7 @@ type ResponseCourseGetPaged struct {
 }
 
 func (w *CourseWrapper) GetPaged(g *gin.Context) {
-	actorId, ok := g.Request.Context().Value("account_id").(string)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor id from context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
-		return
-	}
+	actorId, _ := g.Request.Context().Value("account_id").(string)
 
 	// Validation of query params is handled in middleware
 	pnStr := g.DefaultQuery("page_number", "1")
@@ -185,12 +163,7 @@ type RequestCourseAddStudents struct {
 }
 
 func (w *CourseWrapper) AddParticipants(g *gin.Context) {
-	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor role from context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
-		return
-	}
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	crsId := g.Param("id")
 
@@ -236,19 +209,8 @@ type ResponseCourseParticipantsGetPaged struct {
 }
 
 func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
-	actorId, ok := g.Request.Context().Value("account_id").(string)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor id from context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
-		return
-	}
-
-	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor role from context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure)
-		return
-	}
+	actorId, _ := g.Request.Context().Value("account_id").(string)
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	crsId := g.Param("id")
 

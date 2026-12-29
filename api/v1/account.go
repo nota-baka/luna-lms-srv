@@ -36,13 +36,7 @@ func (w *AccountWrapper) Add(g *gin.Context) {
 		return
 	}
 
-	// This error must NOT happen, middleware handles it
-	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor role from request context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
-		return
-	}
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	// Check if actor is allowed to add account with specified role (or allowed to do that at all)
 	// TODO: Make minimal required role be passed from separate middleware
