@@ -478,7 +478,7 @@ student
 - Add account
 
 ```
-/api/v1/account/add PUT
+/api/v1/admin/account/add PUT
 ---
 {
     "role": string,
@@ -515,7 +515,7 @@ student+
 - Modify account
 
 ```
-/api/v1/account/{id}/modify PATCH
+/api/v1/admin/account/{id}/modify PATCH
 ---
 none
 ---
@@ -526,15 +526,29 @@ none
     "password": string
 }
 ---
-student+
+moderator+
 ```
 
-Modification permission is heavily dependent on account role. Students and course managers can only modify themselves (but not role). Moderators can modify themselves, course managers and students (including role). Administrators can modify themselves and all roles below.
+- Self-modify account
+
+```
+/api/v1/account/modify PATCH
+---
+none
+---
+{
+    "name": string,
+    "email_address": string,
+    "password": string
+}
+---
+student+
+```
 
 - Remove account
 
 ```
-/api/v1/account/{id}/remove DELETE
+/api/v1/admin/account/{id}/remove DELETE
 ---
 none
 ---
@@ -544,20 +558,6 @@ moderator+
 ```
 
 Moderators cannot remove moderators and administrators.
-
-- Restore account
-
-```
-/api/v1/account/{id}/restore POST
----
-none
----
-none
----
-moderator+
-```
-
-Moderators cannot restore moderators.
 
 ## Files
 
