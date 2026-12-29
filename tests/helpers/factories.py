@@ -16,7 +16,7 @@ def rand_acc(admin_client: httpx.Client, role: str = "student") -> dict:
         "email": f"{uuid4().hex[:8]}@example.com",
         "password": uuid4().hex[:8],
     }
-    resp = admin_client.put("/api/v1/account/add", json=acc)
+    resp = admin_client.put("/api/v1/admin/account/add", json=acc)
     resp.raise_for_status()
 
     data = resp.json()
@@ -50,7 +50,7 @@ def make_acc(admin_client: httpx.Client) -> Callable[[str], dict]:
             "email": f"{uuid4().hex[:8]}@example.com",
             "password": uuid4().hex[:8],
         }
-        resp = admin_client.put("/api/v1/account/add", json=acc)
+        resp = admin_client.put("/api/v1/admin/account/add", json=acc)
         resp.raise_for_status()
 
         body = resp.json()

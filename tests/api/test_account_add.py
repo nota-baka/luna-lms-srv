@@ -10,10 +10,10 @@ def test_account_add_success(admin_client: httpx.Client):
         "email": f"{randw()}@example.com",
         "password": randw(),
     }
-    resp = admin_client.put("/api/v1/account/add", json=acc)
-    
+    resp = admin_client.put("/api/v1/admin/account/add", json=acc)
+
     assert_error(resp, 200)
-    
+
     body = resp.json()
     assert isinstance(body["account_id"], str) and body["account_id"]
 
@@ -33,6 +33,6 @@ def test_account_add_failure(admin_client: httpx.Client, role, name, email, pass
         "email": email,
         "password": password,
     }
-    resp = admin_client.put("/api/v1/account/add", json=acc)
-    
+    resp = admin_client.put("/api/v1/admin/account/add", json=acc)
+
     assert_error(resp, status)

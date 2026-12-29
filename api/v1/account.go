@@ -39,10 +39,11 @@ func (w *AccountWrapper) Add(g *gin.Context) {
 	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	// Check if actor is allowed to add account with specified role (or allowed to do that at all)
-	// TODO: Make minimal required role be passed from separate middleware
-	if !authenticateRole(actorRole, body.Role, entities.AccountRoleModerator) {
-		g.Error(fmt.Errorf("actor is not authorised for account addtion: actor role is %q, target role is %q, minimal role is %q",
-			actorRole, body.Role, entities.AccountRoleModerator))
+	if actorRole.Compare(body.Role) >= 0 {
+		g.Error(fmt.Errorf(
+			`actor is not authorised to perform account addition:
+			actor role is %q
+			target role is %q`, actorRole, body.Role))
 		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
 		return
 	}

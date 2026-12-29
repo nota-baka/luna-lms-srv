@@ -12,6 +12,7 @@ import (
 	"Luna.LMS/server/config"
 	"Luna.LMS/server/db"
 	"Luna.LMS/server/db/postgres"
+	"Luna.LMS/server/entities"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -118,7 +119,6 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			// /api/v1/account
 			acc := v1.Group("/account")
 			acc.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
-			acc.PUT("/add", apiw.Account().Add)
 			acc.GET("/:id/get", apiw.Account().GetById)
 			acc.PATCH("/:id/modify", apiw.Account().Modify)
 			acc.DELETE("/:id/remove", apiw.Account().Remove)
@@ -140,6 +140,14 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			crs.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
 			task.PUT("/add", apiw.Task().Add)
 			task.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Task().GetPaged)
+
+			admin := v1.Group("/admin")
+			admin.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator(), apiw.Middleware().Authoriser(entities.AccountRoleModerator))
+			{
+				acc := admin.Group("/account")
+				acc.PUT("/add", apiw.Account().Add)
+
+			}
 		}
 	}
 
