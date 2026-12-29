@@ -120,8 +120,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			acc := v1.Group("/account")
 			acc.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
 			acc.GET("/:id/get", apiw.Account().GetById)
-			acc.PATCH("/:id/modify", apiw.Account().Modify)
-			acc.DELETE("/:id/remove", apiw.Account().Remove)
+			acc.PATCH("/modify", apiw.Account().SelfModify)
 
 			// /api/v1/course
 			crs := v1.Group("/course")
@@ -146,7 +145,8 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			{
 				acc := admin.Group("/account")
 				acc.PUT("/add", apiw.Account().Add)
-
+				acc.PATCH("/:id/modify", apiw.Account().Modify)
+				acc.DELETE("/:id/remove", apiw.Account().Remove)
 			}
 		}
 	}

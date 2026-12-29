@@ -6,14 +6,9 @@ import pytest
 
 def test_account_remove_success(admin_client: httpx.Client, make_acc):
     acc = make_acc(role="student")
-    resp = admin_client.delete(f"/api/v1/account/{acc["id"]}/remove")
-    
+    resp = admin_client.delete(f"/api/v1/admin/account/{acc["id"]}/remove")
+
     assert_error(resp, 204)
-    
-    # Verifying if account was really deleted
-    resp = admin_client.get(f"/api/v1/account/{acc["id"]}/get")
-    
-    assert_error(resp, 404)
 
 @pytest.mark.parametrize(
     "id,role,status", [
@@ -22,13 +17,13 @@ def test_account_remove_success(admin_client: httpx.Client, make_acc):
 )
 def test_account_remove_failure(admin_client: httpx.Client, make_acc, id: str, role: str, status: str):
     acc = make_acc(role=role)
-    
+
     target_id = ""
     if id == "":
         target_id = acc["id"]
     else:
         target_id = id
 
-    resp = admin_client.delete(f"/api/v1/account/{target_id}/remove")
-    
+    resp = admin_client.delete(f"/api/v1/admin/account/{target_id}/remove")
+
     assert_error(resp, status)

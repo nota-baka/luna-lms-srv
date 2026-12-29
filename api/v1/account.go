@@ -114,19 +114,8 @@ type RequestAccountModify struct {
 }
 
 func (w *AccountWrapper) Modify(g *gin.Context) {
-	actorId, ok := g.Request.Context().Value("account_id").(string)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor id from request context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
-		return
-	}
-
-	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor role from request context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
-		return
-	}
+	actorId, _ := g.Request.Context().Value("account_id").(string)
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	targetId := g.Param("id")
 
@@ -137,33 +126,37 @@ func (w *AccountWrapper) Modify(g *gin.Context) {
 		return
 	}
 
-	// Actor cannot modify their own role
-	if actorId == targetId && body.Role != "" {
-		g.Error(fmt.Errorf("actor is not authorised to modify own role: actor id is %q", actorId))
+	// Actor cannot modify themselves with this API
+	if actorId == targetId {
+		g.Error(fmt.Errorf("actor cannot modify themselves with this API"))
 		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
 		return
-	} else {
-		targetAcc, err := w.dbw.Accounts().GetById(g.Request.Context(), targetId)
-		if err != nil {
-			g.Error(fmt.Errorf("failed to get account by id: %w", err))
-			g.AbortWithStatusJSON(http.StatusNotFound, RespErrAccountNotFound.Pretty())
-			return
-		}
+	}
 
-		if !authenticateRole(actorRole, targetAcc.Role, entities.AccountRoleStudent) {
-			g.Error(fmt.Errorf("actor is not authorised for account modification: actor role is %q, target role is %q, minimal role is %q",
-				actorRole, body.Role, entities.AccountRoleStudent))
-			g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
-			return
-		}
+	targetAcc, err := w.dbw.Accounts().GetById(g.Request.Context(), targetId)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get account by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrAccountNotFound.Pretty())
+		return
+	}
 
-		// Checking if actor can set provided role
-		if body.Role != "" && !authenticateRole(actorRole, body.Role, actorRole) {
-			g.Error(fmt.Errorf("actor is not authorised for account role modificaton: actor role is %q, target role is %q, minimal role is %q",
-				actorRole, body.Role, actorRole))
-			g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
-			return
-		}
+	if actorRole.Compare(targetAcc.Role) >= 0 {
+		g.Error(fmt.Errorf(`
+		actor is not authorised for account modification:
+		actor role is %q
+		target account role is %q`, actorRole, body.Role))
+		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
+		return
+	}
+
+	// Checking if actor can set provided role
+	if body.Role != "" && actorRole.Compare(body.Role) >= 0 {
+		g.Error(fmt.Errorf(`
+		actor is not authorised for account role modification:
+		actor role is %q
+		modified target role is %q`, actorRole, body.Role))
+		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
+		return
 	}
 
 	// Check if provided email is not already taken
@@ -176,7 +169,6 @@ func (w *AccountWrapper) Modify(g *gin.Context) {
 	}
 
 	var passhash []byte
-
 	// Hash password if it is presented
 	if body.Password != "" {
 		var err error
@@ -202,6 +194,66 @@ func (w *AccountWrapper) Modify(g *gin.Context) {
 		PasswordHash: body.Password == "",
 	}
 
+	err = w.dbw.Accounts().Modify(g.Request.Context(), acc, flags)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to modify account: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}
+
+type RequestAccountSelfModify struct {
+	Name         string `json:"name"`
+	EmailAddress string `json:"email" binding:"omitempty,email"`
+	Password     string `json:"password"`
+}
+
+func (w *AccountWrapper) SelfModify(g *gin.Context) {
+	actorId, _ := g.Request.Context().Value("account_id").(string)
+
+	var body RequestAccountSelfModify
+	if err := g.ShouldBindBodyWithJSON(&body); err != nil {
+		g.Error(fmt.Errorf("failed to bind json: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
+		return
+	}
+
+	// Check if provided email is not already taken
+	if body.EmailAddress != "" {
+		if _, err := w.dbw.Accounts().GetByEmail(g.Request.Context(), body.EmailAddress); err == nil {
+			g.Error(fmt.Errorf("email %q is already taken", body.EmailAddress))
+			g.AbortWithStatusJSON(http.StatusConflict, RespErrEamilTaken.Pretty())
+			return
+		}
+	}
+
+	var passhash []byte
+	// Hash password if it is presented
+	if body.Password != "" {
+		var err error
+		passhash, err = cryptohelpers.HashPassword(body.Password)
+		if err != nil {
+			g.Error(fmt.Errorf("failed to hash password: %w", err))
+			g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+			return
+		}
+	}
+
+	acc := entities.Account{
+		Id:           actorId,
+		Name:         body.Name,
+		Email:        body.EmailAddress,
+		PasswordHash: passhash,
+	}
+	flags := entities.AccountFlag{
+		Role:         true,
+		Name:         body.Name == "",
+		Email:        body.EmailAddress == "",
+		PasswordHash: body.Password == "",
+	}
+
 	err := w.dbw.Accounts().Modify(g.Request.Context(), acc, flags)
 	if err != nil {
 		g.Error(fmt.Errorf("failed to modify account: %w", err))
@@ -213,12 +265,7 @@ func (w *AccountWrapper) Modify(g *gin.Context) {
 }
 
 func (w *AccountWrapper) Remove(g *gin.Context) {
-	actorRole, ok := g.Request.Context().Value("account_role").(entities.AccountRole)
-	if !ok {
-		g.Error(fmt.Errorf("failed to extract actor role from request context"))
-		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
-		return
-	}
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	targetId := g.Param("id")
 
@@ -229,9 +276,10 @@ func (w *AccountWrapper) Remove(g *gin.Context) {
 		return
 	}
 
-	if !authenticateRole(actorRole, targetAcc.Role, entities.AccountRoleModerator) {
-		g.Error(fmt.Errorf("actor is not authorised for account role modificaton: actor role is %q, target role is %q, minimal role is %q",
-			actorRole, targetAcc.Role, entities.AccountRoleModerator))
+	if actorRole.Compare(targetAcc.Role) >= 0 {
+		g.Error(fmt.Errorf(`actor is not authorised for account removal:
+		actor role is %q
+		target role is %q`, actorRole, targetAcc.Role))
 		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
 		return
 	}
