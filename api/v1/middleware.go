@@ -114,3 +114,21 @@ func (w *MiddlewareWrapper) PagedQueryParamsValidator() gin.HandlerFunc {
 		g.Next()
 	}
 }
+
+func (w *MiddlewareWrapper) Authoriser(minRole entities.AccountRole) gin.HandlerFunc {
+	return func(g *gin.Context) {
+		// Role is set in Authenticator middleware
+		actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
+		if actorRole.Compare(minRole) > 0 {
+			g.Error(fmt.Errorf(
+				`actor does not have enough privileges:
+				actor role is %q
+				minimal role is %q`, actorRole, minRole))
+			g.AbortWithStatusJSON(http.StatusForbidden,
+				RespErrUnauthorisedOperation.Pretty())
+			return
+		}
+
+		g.Next()
+	}
+}

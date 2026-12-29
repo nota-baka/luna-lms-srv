@@ -1,6 +1,7 @@
 package api
 
 import (
+	"Luna.LMS/server/entities"
 	"github.com/gin-gonic/gin"
 )
 
@@ -49,6 +50,7 @@ type Task interface {
 type Middleware interface {
 	Authenticator() gin.HandlerFunc
 	PagedQueryParamsValidator() gin.HandlerFunc
+	Authoriser(minRole entities.AccountRole) gin.HandlerFunc
 }
 
 type API interface {
