@@ -9,6 +9,7 @@ import (
 
 type Accounts interface {
 	Add(c context.Context, acc entities.Account) error
+	GetPaged(c context.Context, opts entities.AccountOrderFilterOpts, page int, pageSize int) ([]entities.AccountSafe, int, int, error)
 	GetById(c context.Context, id string) (entities.Account, error)
 	GetByDeviceId(c context.Context, id string) (entities.Account, error)
 	GetByEmail(c context.Context, email string) (entities.Account, error)

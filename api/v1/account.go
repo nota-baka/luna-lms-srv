@@ -3,6 +3,7 @@ package apiv1
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"uuid"
 
 	"Luna.LMS/server/cryptohelpers"
@@ -103,6 +104,55 @@ func (w *AccountWrapper) GetById(g *gin.Context) {
 		Role:  acc.Role,
 		Name:  acc.Name,
 		Email: acc.Email,
+	})
+}
+
+type ResponseAccountGetPaged struct {
+	Accounts    []entities.AccountSafe `json:"accounts"`
+	CurrentPage int                    `json:"current_page"`
+	TotalPages  int                    `json:"total_pages"`
+	TotalCount  int                    `json:"total_count"`
+}
+
+func (w *AccountWrapper) GetPaged(g *gin.Context) {
+	pageNumber, _ := strconv.Atoi(g.DefaultQuery("page_number", "1"))
+	pageLimit, _ := strconv.Atoi(g.DefaultQuery("page_limit", "100"))
+
+	orderBy := entities.StringToAccountOrder(g.DefaultQuery("order_by", ""))
+
+	var orderDesc bool
+	if g.DefaultQuery("order_desc", "false") == "false" {
+		orderDesc = false
+	} else {
+		orderDesc = true
+	}
+
+	filterBy := entities.StringToAccountFilter(g.DefaultQuery("filter_by", ""))
+	filterValue := g.DefaultQuery("filter_value", "")
+
+	opts := entities.AccountOrderFilterOpts{
+		Order:       orderBy,
+		OrderDesc:   orderDesc,
+		Filter:      filterBy,
+		FilterValue: filterValue,
+	}
+
+	accs, totalCount, totalPages, err := w.dbw.Accounts().GetPaged(g.Request.Context(), opts, pageNumber, pageLimit)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get accounts paged: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	if pageNumber > totalPages {
+		pageNumber = totalPages
+	}
+
+	g.JSON(http.StatusOK, ResponseAccountGetPaged{
+		Accounts:    accs,
+		CurrentPage: pageNumber,
+		TotalPages:  totalPages,
+		TotalCount:  totalCount,
 	})
 }
 

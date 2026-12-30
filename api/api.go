@@ -19,6 +19,7 @@ type Auth interface {
 
 type Account interface {
 	Add(g *gin.Context)
+	GetPaged(g *gin.Context)
 	GetById(g *gin.Context)
 	Modify(g *gin.Context)
 	SelfModify(g *gin.Context)

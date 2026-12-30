@@ -22,11 +22,11 @@ type Account struct {
 }
 
 type AccountSafe struct {
-	Id        string      `db:"id"`
-	Role      AccountRole `db:"role"`
-	Name      string      `db:"name"`
-	Email     string      `db:"email_address"`
-	IsDeleted bool        `db:"is_deleted"`
+	Id        string      `json:"id" db:"id"`
+	Role      AccountRole `json:"role" db:"role"`
+	Name      string      `json:"name" db:"name"`
+	Email     string      `json:"email" db:"email_address"`
+	IsDeleted bool        `json:"is_deleted" db:"is_deleted"`
 }
 
 type AccountInfo struct {

@@ -97,6 +97,99 @@ func (w *AccountsWrapper) GetByEmail(c context.Context, email string) (entities.
 	return acc, nil
 }
 
+func (w *AccountsWrapper) GetPaged(c context.Context, opts entities.AccountOrderFilterOpts, page int, pageSize int) ([]entities.AccountSafe, int, int, error) {
+	q := tx.Q(c, w.dbPool)
+
+	var (
+		args    []any
+		clauses []string
+	)
+
+	var filterColumn string
+	switch opts.Filter {
+	case entities.AccountFilterId:
+		filterColumn = "id"
+	case entities.AccountFilterRole:
+		filterColumn = "role"
+	case entities.AccountFilterName:
+		filterColumn = "name"
+	case entities.AccountFilterEmail:
+		filterColumn = "email_address"
+	}
+
+	if filterColumn != "" && opts.FilterValue != "" {
+		args = append(args, "%"+opts.FilterValue+"%")
+		clauses = append(clauses, fmt.Sprintf("%s::text ILIKE $%d", filterColumn, len(args)))
+	}
+
+	var fullClause string
+	if len(clauses) > 0 {
+		fullClause = " WHERE " + strings.Join(clauses, " AND ")
+	}
+
+	queryCount := fmt.Sprintf(`
+		SELECT COUNT(*) AS total_count
+		FROM accounts
+		%s`,
+		fullClause,
+	)
+
+	var totalCount int
+	err := q.QueryRow(c, queryCount, args...).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("failed to count accounts: %w", err)
+	}
+
+	// Calculating total pages number
+	totalPages := totalCount / pageSize
+	if totalCount%pageSize != 0 {
+		totalPages++
+	}
+
+	if page > totalPages {
+		page = totalPages
+	}
+
+	var orderColumn string
+	switch opts.Order {
+	case entities.AccountOrderId:
+		orderColumn = "id"
+	case entities.AccountOrderRole:
+		orderColumn = "role"
+	case entities.AccountOrderName:
+		orderColumn = "name"
+	case entities.AccountOrderEmail:
+		orderColumn = "email_address"
+	}
+
+	query := fmt.Sprintf(`
+		SELECT id, role, name, email_address, is_deleted
+		FROM accounts
+		%s`,
+		fullClause,
+	)
+	if orderColumn != "" {
+		dir := "ASC"
+		if opts.OrderDesc {
+			dir = "DESC"
+		}
+		query += fmt.Sprintf(" ORDER BY %s %s", orderColumn, dir)
+	}
+	query += fmt.Sprintf(" LIMIT %d OFFSET %d", pageSize, (page-1)*pageSize)
+
+	rows, err := q.Query(c, query, args...)
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("failed to get accounts: %w", err)
+	}
+
+	accs, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.AccountSafe])
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("failed to collect accounts: %w", err)
+	}
+
+	return accs, totalCount, totalPages, nil
+}
+
 func (w *AccountsWrapper) Modify(c context.Context, acc entities.Account, flags entities.AccountFlag) error {
 	var (
 		clauses []string

@@ -517,6 +517,27 @@ none
 moderator+
 ```
 
+- Get accounts (paged)
+
+```
+/api/v1/admin/account/get/paged?page_number={int}&page_size={int}&order_by={string}&order_desc={bool}&filter_by={string}&filter_value={string} GET
+---
+none
+---
+{
+    "accounts": [{
+        "id": string,
+        "name": string,
+        "email_address": string
+    }],
+    "current_page": int,
+    "total_pages": int,
+    "total_count": int
+}
+---
+moderator+
+```
+
 - Self-modify account
 
 ```

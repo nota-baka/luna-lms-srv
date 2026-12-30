@@ -145,6 +145,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 				// /api/v1/admin/account
 				acc := admin.Group("/account")
 				acc.PUT("/add", apiw.Account().Add)
+				acc.GET("/get/paged", apiw.Account().GetPaged)
 				acc.PATCH("/:id/modify", apiw.Account().Modify)
 				acc.DELETE("/:id/remove", apiw.Account().Remove)
 
