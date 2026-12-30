@@ -18,6 +18,7 @@ type Account struct {
 	Name         string      `db:"name"`
 	Email        string      `db:"email_address"`
 	PasswordHash []byte      `db:"password_hash"`
+	IsDeleted    bool        `db:"is_deleted"`
 }
 
 type AccountInfo struct {
