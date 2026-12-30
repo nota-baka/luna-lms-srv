@@ -21,6 +21,14 @@ type Account struct {
 	IsDeleted    bool        `db:"is_deleted"`
 }
 
+type AccountSafe struct {
+	Id        string      `db:"id"`
+	Role      AccountRole `db:"role"`
+	Name      string      `db:"name"`
+	Email     string      `db:"email_address"`
+	IsDeleted bool        `db:"is_deleted"`
+}
+
 type AccountInfo struct {
 	Id    string `json:"id" db:"id"`
 	Name  string `json:"name" db:"name"`
