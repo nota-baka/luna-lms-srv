@@ -240,8 +240,8 @@ func (w *AccountsWrapper) RemoveById(c context.Context, id string) error {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
-		DELETE
-		FROM accounts
+		UPDATE accounts
+		SET is_deleted = true
 		WHERE id = $1
 	`
 
