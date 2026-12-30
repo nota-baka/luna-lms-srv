@@ -342,3 +342,32 @@ func (w *AccountWrapper) Remove(g *gin.Context) {
 
 	g.Status(http.StatusNoContent)
 }
+
+func (w *AccountWrapper) Restore(g *gin.Context) {
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
+
+	targetId := g.Param("id")
+
+	targetAcc, err := w.dbw.Accounts().GetById(g.Request.Context(), targetId)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get account by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrAccountNotFound.Pretty())
+		return
+	}
+
+	if actorRole.Compare(targetAcc.Role) >= 0 {
+		g.Error(fmt.Errorf(`actor is not authorised for account restoration:
+		actor role is %q
+		target role is %q`, actorRole, targetAcc.Role))
+		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
+		return
+	}
+
+	if err := w.dbw.Accounts().RestoreById(g.Request.Context(), targetId); err != nil {
+		g.Error(fmt.Errorf("failed to restore account by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}

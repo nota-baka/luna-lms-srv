@@ -24,7 +24,7 @@ type Account interface {
 	Modify(g *gin.Context)
 	SelfModify(g *gin.Context)
 	Remove(g *gin.Context)
-	//Restore(g *gin.Context)
+	Restore(g *gin.Context)
 }
 
 type Course interface {

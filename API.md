@@ -568,6 +568,18 @@ moderator+
 
 Moderators cannot remove moderators and administrators.
 
+- Restore account
+
+```
+/api/v1/admin/account/{id}/restore POST
+---
+none
+---
+none
+---
+moderator+
+```
+
 ## Files
 
 ## Notifications

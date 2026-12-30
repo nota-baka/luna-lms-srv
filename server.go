@@ -148,6 +148,7 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 				acc.GET("/get/paged", apiw.Account().GetPaged)
 				acc.PATCH("/:id/modify", apiw.Account().Modify)
 				acc.DELETE("/:id/remove", apiw.Account().Remove)
+				acc.POST("/:id/restore", apiw.Account().Restore)
 
 				// /api/v1/admin/course
 				crs := admin.Group("/course")

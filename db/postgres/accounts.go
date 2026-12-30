@@ -252,6 +252,22 @@ func (w *AccountsWrapper) RemoveById(c context.Context, id string) error {
 	return nil
 }
 
+func (w *AccountsWrapper) RestoreById(c context.Context, id string) error {
+	q := tx.Q(c, w.dbPool)
+
+	const query = `
+		UPDATE accounts
+		SET is_deleted = false
+		WHERE id = $1
+	`
+
+	_, err := q.Exec(c, query, id)
+	if err != nil {
+		return fmt.Errorf("failed to restore account by id: %w", err)
+	}
+	return nil
+}
+
 func (w *AccountsWrapper) Exist(c context.Context, ids []string, filterRole entities.AccountRole) error {
 	q := tx.Q(c, w.dbPool)
 
@@ -259,7 +275,6 @@ func (w *AccountsWrapper) Exist(c context.Context, ids []string, filterRole enti
 		return nil
 	}
 
-	// TODO: rewrite all queries like that:
 	const query = `
 		WITH ids AS (
 			SELECT DISTINCT x::uuid AS id
@@ -268,7 +283,7 @@ func (w *AccountsWrapper) Exist(c context.Context, ids []string, filterRole enti
 		SELECT COUNT(*) = (SELECT COUNT(*) FROM ids)
 		FROM accounts AS a
 		JOIN ids AS i ON a.id = i.id
-		WHERE ($2 = '' OR a.role = NULLIF($2, '')::account_role)
+		WHERE NOT a.is_deleted AND ($2 = '' OR a.role = NULLIF($2, '')::account_role)
 	`
 
 	var allMatch bool

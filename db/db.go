@@ -15,6 +15,7 @@ type Accounts interface {
 	GetByEmail(c context.Context, email string) (entities.Account, error)
 	Modify(c context.Context, acc entities.Account, flags entities.AccountFlag) error
 	RemoveById(c context.Context, id string) error
+	RestoreById(c context.Context, id string) error
 
 	Exist(c context.Context, ids []string, role entities.AccountRole) error
 }
