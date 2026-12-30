@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Ea9fXxVT4D40qfothZAM058cC03qSyQrwOouLwJZRNA1Hexig2djx3zagw3ajej
+\restrict WAteUvX8okyXmihv4TlQ8BJTrIRrtiJptHibaL7EFqHl0XrTlHlzv5hRRHvO4ky
 
 -- Dumped from database version 19.0 (Debian 19.0-2.pgdg13+1)
 -- Dumped by pg_dump version 19.0 (Debian 19.0-2.pgdg13+1)
@@ -92,7 +92,8 @@ CREATE TABLE public.accounts (
     role public.account_role NOT NULL,
     name text NOT NULL,
     email_address text NOT NULL,
-    password_hash bytea NOT NULL
+    password_hash bytea NOT NULL,
+    is_deleted boolean DEFAULT false NOT NULL
 );
 
 
@@ -655,5 +656,5 @@ ALTER TABLE ONLY public.tasks_sessions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Ea9fXxVT4D40qfothZAM058cC03qSyQrwOouLwJZRNA1Hexig2djx3zagw3ajej
+\unrestrict WAteUvX8okyXmihv4TlQ8BJTrIRrtiJptHibaL7EFqHl0XrTlHlzv5hRRHvO4ky
 
