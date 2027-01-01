@@ -122,6 +122,11 @@ type ResponseCourseGetPaged struct {
 
 func (w *CourseWrapper) GetPaged(g *gin.Context) {
 	actorId, _ := g.Request.Context().Value("account_id").(string)
+	acc, err := w.dbw.Accounts().GetById(g.Request.Context(), actorId)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get account by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrAccountNotFound.Pretty())
+	}
 
 	// Validation of query params is handled in middleware
 	pnStr := g.DefaultQuery("page_number", "1")
@@ -130,7 +135,7 @@ func (w *CourseWrapper) GetPaged(g *gin.Context) {
 	pgStr := g.DefaultQuery("page_limit", "100")
 	pageLimit, _ := strconv.Atoi(pgStr)
 
-	crss, totalPages, err := w.dbw.Courses().GetPaged(g.Request.Context(), actorId, pageNumber, pageLimit)
+	crss, totalPages, err := w.dbw.Courses().GetPaged(g.Request.Context(), acc, pageNumber, pageLimit)
 	if err != nil {
 		g.Error(fmt.Errorf("failed to get courses: %w", err))
 		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())

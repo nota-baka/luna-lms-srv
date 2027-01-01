@@ -79,19 +79,25 @@ func (w *CoursesWrapper) GetById(c context.Context, id string) (entities.Course,
 	return crs, nil
 }
 
-func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pageSize int) ([]entities.Course, int, error) {
+func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page int, pageSize int) ([]entities.Course, int, error) {
 	q := tx.Q(c, w.dbPool)
 
-	const queryCount = `
-		SELECT COUNT(*) AS total_count
-		FROM courses_participants
-		WHERE account_id = $1
-	`
+	var countArgs []any
+	queryCount := "SELECT COUNT(*) AS total_count"
+	switch acc.Role {
+	case entities.AccountRoleStudent:
+		queryCount = fmt.Sprintf("%s FROM courses_participants WHERE account_id = $1", queryCount)
+		countArgs = append(countArgs, acc.Id)
+	case entities.AccountRoleCourseManager:
+		queryCount = fmt.Sprintf("%s FROM courses_managers WHERE account_id = $1", queryCount)
+	default:
+		queryCount = fmt.Sprintf("%s FROM courses", queryCount)
+	}
 
 	var totalCount int
-	err := q.QueryRow(c, queryCount, accId).Scan(&totalCount)
+	err := q.QueryRow(c, queryCount, countArgs...).Scan(&totalCount)
 	if err != nil {
-		return nil, 0, fmt.Errorf("failed to count courses for account %q: %w", accId, err)
+		return nil, 0, fmt.Errorf("failed to count courses for account %q with role %q: %w", acc.Id, acc.Role, err)
 	}
 
 	// Calculating total pages number
@@ -104,7 +110,8 @@ func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pag
 		page = totalPages
 	}
 
-	const query = `
+	var args []any
+	query := `
 		SELECT
 			c.id,
 			c.title,
@@ -113,18 +120,38 @@ func (w *CoursesWrapper) GetPaged(c context.Context, accId string, page int, pag
 			c.starts_at,
 			c.ends_at,
 			m.managers
-		FROM courses_participants AS p
-		JOIN courses AS c ON c.id = p.course_id
+		FROM courses AS c
+		%s
 		LEFT JOIN LATERAL (
 			SELECT COALESCE(array_agg(cm.account_id), '{}') AS managers
 			FROM courses_managers AS cm
 			WHERE cm.course_id = c.id
 		) AS m ON true
-		WHERE p.account_id = $1
-		LIMIT $2 OFFSET $3
+		%s
+		LIMIT $1 OFFSET $2
 	`
 
-	rows, err := q.Query(c, query, accId, pageSize, (page-1)*pageSize)
+	args = append(args, pageSize)
+	args = append(args, (page-1)*pageSize)
+
+	switch acc.Role {
+	case entities.AccountRoleStudent:
+		query = fmt.Sprintf(query,
+			"JOIN courses_participants AS p ON c.id = p.course_id",
+			"WHERE p.account_id = $3",
+		)
+		args = append(args, acc.Id)
+	case entities.AccountRoleCourseManager:
+		query = fmt.Sprintf(query,
+			"JOIN courses_managers AS m ON c.id = m.course_id",
+			"WHERE m.account_id = $3",
+		)
+		args = append(args, acc.Id)
+	default:
+		query = fmt.Sprintf(query, "", "")
+	}
+
+	rows, err := q.Query(c, query, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get courses: %w", err)
 	}
