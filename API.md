@@ -294,6 +294,20 @@ none
 moderator+
 ```
 
+- Add managers to course
+
+```
+/api/v1/admin/course/{id}/managers/add PUT
+---
+{
+    "accounts_ids": array[string]
+}
+---
+none
+---
+moderator+
+```
+
 - Get managers from course (paged)
 
 ```
