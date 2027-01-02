@@ -5,25 +5,25 @@ import httpx
 import pytest
 
 def test_account_remove_success(admin_client: httpx.Client, make_acc):
-    acc = make_acc(role="student")
-    resp = admin_client.delete(f"/api/v1/admin/account/{acc["id"]}/remove")
+    acc = make_acc(role='student')
+    resp = admin_client.delete(f'/api/v1/admin/account/{acc['id']}/remove')
 
     assert_error(resp, 204)
 
 @pytest.mark.parametrize(
-    "id,role,status", [
-        ("bad_id", "moderator", 404),
-    ], ids=["unknown_account"]
+    'id,role,status', [
+        ('bad_id', 'moderator', 404),
+    ], ids=['unknown_account']
 )
 def test_account_remove_failure(admin_client: httpx.Client, make_acc, id: str, role: str, status: str):
     acc = make_acc(role=role)
 
-    target_id = ""
-    if id == "":
-        target_id = acc["id"]
+    target_id = ''
+    if id == '':
+        target_id = acc['id']
     else:
         target_id = id
 
-    resp = admin_client.delete(f"/api/v1/admin/account/{target_id}/remove")
+    resp = admin_client.delete(f'/api/v1/admin/account/{target_id}/remove')
 
     assert_error(resp, status)
