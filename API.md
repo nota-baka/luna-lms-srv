@@ -283,7 +283,7 @@ student+
 - Remove participants from course
 
 ```
-/api/v1/admin/course/{id}/participants/remove DELETE
+/api/v1/admin/course/{id}/participants/remove POST
 ---
 {
     "accounts_ids": array[string]
@@ -331,7 +331,7 @@ student+
 - Remove managers from course
 
 ```
-/api/v1/admin/course/{id}/managers/remove DELETE
+/api/v1/admin/course/{id}/managers/remove POST
 ---
 {
     "accounts_ids": array[string]

@@ -132,6 +132,10 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 			part := crs.Group("/:id/participants")
 			part.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Course().GetParticipantsPaged)
 
+			// /api/v1/course/:id/managers
+			man := crs.Group("/:id/managers")
+			man.GET("/get/paged", apiw.Middleware().PagedQueryParamsValidator(), apiw.Course().GetManagersPaged)
+
 			// /api/v1/course/:id/task
 			task := crs.Group("/:id/task")
 			crs.Use(dbw.TxMiddleware(), apiw.Middleware().Authenticator())
@@ -157,6 +161,12 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 				// /api/v1/admin/course/:id/participants
 				part := crs.Group("/:id/participants")
 				part.PUT("/add", apiw.Course().AddParticipants)
+				part.POST("/remove", apiw.Course().RemoveParticipants)
+
+				// /api/v1/admin/course/:id/managers
+				man := crs.Group("/:id/managers")
+				man.PUT("/add", apiw.Course().AddManagers)
+				man.POST("/remove", apiw.Course().RemoveManagers)
 			}
 		}
 	}
