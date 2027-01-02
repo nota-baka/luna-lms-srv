@@ -38,7 +38,6 @@ type CourseFlag struct {
 	Keywords    bool
 	StartsAt    bool
 	EndsAt      bool
-	Managers    bool
 }
 
 type TaskFlag struct {

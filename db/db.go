@@ -53,8 +53,13 @@ type Courses interface {
 	GetParticipantsPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error)
 	RemoveParticipants(c context.Context, crsId string, accIds []string) error
 
+	AddManagers(c context.Context, crsId string, accIds []string) error
+	GetManagersPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error)
+	RemoveManagers(c context.Context, crsId string, accIds []string) error
+
 	AccountStatus(c context.Context, crsId string, accId string) (entities.AccountRole, error)
 	AreParticipants(c context.Context, crsId string, accIds []string) error
+	AreManagers(c context.Context, crsId string, accIds []string) error
 }
 
 type Tasks interface {

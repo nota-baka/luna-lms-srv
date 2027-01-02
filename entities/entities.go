@@ -65,7 +65,6 @@ type Course struct {
 	Keywords    []string   `json:"keywords" db:"keywords"`
 	StartsAt    time.Time  `json:"starts_at" db:"starts_at"`
 	EndsAt      *time.Time `json:"ends_at" db:"ends_at"`
-	Managers    []string   `json:"managers" db:"managers"`
 }
 
 type Task struct {

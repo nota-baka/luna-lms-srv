@@ -22,24 +22,9 @@ func (w *CoursesWrapper) Add(c context.Context, crs entities.Course) error {
 		INSERT INTO courses (id, title, description, keywords, starts_at, ends_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
 	`
-
 	_, err := q.Exec(c, query, crs.Id, crs.Title, crs.Description, crs.Keywords, crs.StartsAt, crs.EndsAt)
 	if err != nil {
 		return fmt.Errorf("failed to add course: %w", err)
-	}
-
-	if len(crs.Managers) != 0 {
-		_, err := q.CopyFrom(
-			c,
-			pgx.Identifier{"courses_managers"},
-			[]string{"account_id", "course_id"},
-			pgx.CopyFromSlice(len(crs.Managers), func(i int) ([]any, error) {
-				return []any{crs.Managers[i], crs.Id}, nil
-			}),
-		)
-		if err != nil {
-			return fmt.Errorf("failed to add course managers: %w", err)
-		}
 	}
 
 	return nil
@@ -49,21 +34,9 @@ func (w *CoursesWrapper) GetById(c context.Context, id string) (entities.Course,
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
-		SELECT
-			c.id,
-			c.title,
-			c.description,
-			c.keywords,
-			c.starts_at,
-			c.ends_at,
-			COALESCE(
-				ARRAY_AGG(cm.account_id) FILTER (WHERE cm.account_id IS NOT NULL),
-				'{}'::uuid[]
-			) AS managers
-		FROM courses c
-		LEFT JOIN courses_managers cm ON cm.course_id = c.id
-		WHERE c.id = $1
-		GROUP BY c.id, c.title, c.description, c.keywords, c.starts_at, c.ends_at
+		SELECT id, title, description, keywords, starts_at, ends_at
+		FROM courses
+		WHERE id = $1
 	`
 
 	rows, err := q.Query(c, query, id)
@@ -73,7 +46,7 @@ func (w *CoursesWrapper) GetById(c context.Context, id string) (entities.Course,
 
 	crs, err := pgx.CollectOneRow(rows, pgx.RowToStructByNameLax[entities.Course])
 	if err != nil {
-		return entities.Course{}, fmt.Errorf("failed to get course by id: %w", err)
+		return entities.Course{}, fmt.Errorf("failed to collect course by id: %w", err)
 	}
 
 	return crs, nil
@@ -118,15 +91,8 @@ func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page 
 			c.description,
 			c.keywords,
 			c.starts_at,
-			c.ends_at,
-			m.managers
+			c.ends_at
 		FROM courses AS c
-		%s
-		LEFT JOIN LATERAL (
-			SELECT COALESCE(array_agg(cm.account_id), '{}') AS managers
-			FROM courses_managers AS cm
-			WHERE cm.course_id = c.id
-		) AS m ON true
 		%s
 		LIMIT $1 OFFSET $2
 	`
@@ -137,18 +103,18 @@ func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page 
 	switch acc.Role {
 	case entities.AccountRoleStudent:
 		query = fmt.Sprintf(query,
-			"JOIN courses_participants AS p ON c.id = p.course_id",
-			"WHERE p.account_id = $3",
+			`JOIN courses_participants AS p ON c.id = p.course_id
+			WHERE p.account_id = $3`,
 		)
 		args = append(args, acc.Id)
 	case entities.AccountRoleCourseManager:
 		query = fmt.Sprintf(query,
-			"JOIN courses_managers AS m ON c.id = m.course_id",
-			"WHERE m.account_id = $3",
+			`JOIN courses_managers AS m ON c.id = m.course_id
+			WHERE m.account_id = $3`,
 		)
 		args = append(args, acc.Id)
 	default:
-		query = fmt.Sprintf(query, "", "")
+		query = fmt.Sprintf(query, "")
 	}
 
 	rows, err := q.Query(c, query, args...)
@@ -207,32 +173,6 @@ func (w *CoursesWrapper) Modify(c context.Context, crs entities.Course, flags en
 		}
 	}
 
-	if len(crs.Managers) != 0 {
-		// TODO: optimise to now redelete and recopy overlapping managers
-		const query = `
-			DELETE
-			FROM courses_managers
-			WHERE course_id = $1
-		`
-
-		_, err := q.Exec(c, query, crs.Id)
-		if err != nil {
-			return fmt.Errorf("failed to modify course managers: %w", err)
-		}
-
-		_, err = q.CopyFrom(
-			c,
-			pgx.Identifier{"courses_managers"},
-			[]string{"account_id", "course_id"},
-			pgx.CopyFromSlice(len(crs.Managers), func(i int) ([]any, error) {
-				return []any{crs.Managers[i], crs.Id}, nil
-			}),
-		)
-		if err != nil {
-			return fmt.Errorf("failed to modify course managers: %w", err)
-		}
-	}
-
 	return nil
 }
 
@@ -276,15 +216,14 @@ func (w *CoursesWrapper) AddParticipants(c context.Context, crsId string, accIds
 func (w *CoursesWrapper) GetParticipantsPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error) {
 	q := tx.Q(c, w.dbPool)
 
-	// TODO: rename to queryCount
-	const query2 = `
+	const queryCount = `
 		SELECT COUNT(*) AS total_count
 		FROM courses_participants
 		WHERE course_id = $1
 	`
 
 	var totalCount int
-	err := q.QueryRow(c, query2, crsId).Scan(&totalCount)
+	err := q.QueryRow(c, queryCount, crsId).Scan(&totalCount)
 	if err != nil {
 		return nil, 0, fmt.Errorf("Failed to count course participants number: %w", err)
 	}
@@ -338,6 +277,95 @@ func (w *CoursesWrapper) RemoveParticipants(c context.Context, crsId string, acc
 	_, err := q.Exec(c, query, crsId, accIds)
 	if err != nil {
 		return fmt.Errorf("failed to remove course participants: %w", err)
+	}
+
+	return nil
+}
+
+func (w *CoursesWrapper) AddManagers(c context.Context, crsId string, accIds []string) error {
+	if len(accIds) == 0 {
+		return nil
+	}
+
+	q := tx.Q(c, w.dbPool)
+	_, err := q.CopyFrom(c,
+		pgx.Identifier{"courses_managers"},
+		[]string{"account_id", "course_id"},
+		pgx.CopyFromSlice(len(accIds), func(i int) ([]any, error) {
+			return []any{accIds[i], crsId}, nil
+		}),
+	)
+	if err != nil {
+		return fmt.Errorf("failed to copy course managers: %w", err)
+	}
+
+	return nil
+}
+
+func (w *CoursesWrapper) GetManagersPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error) {
+	q := tx.Q(c, w.dbPool)
+
+	const queryCount = `
+		SELECT COUNT(*) AS total_count
+		FROM courses_managers
+		WHERE course_id = $1
+	`
+
+	var totalCount int
+	err := q.QueryRow(c, queryCount, crsId).Scan(&totalCount)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to count course managers number: %w", err)
+	}
+
+	// Calculating total page number
+	totalPages := totalCount / pageSize
+	if totalCount%pageSize != 0 {
+		totalPages++
+	}
+
+	if page > totalPages {
+		page = totalPages
+	}
+
+	const query = `
+		SELECT a.id, a.name, a.email_address
+		FROM courses_managers AS m
+		JOIN accounts AS a ON a.id = m.account_id
+		WHERE m.course_id = $1
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := q.Query(c, query, crsId, pageSize, (page-1)*pageSize)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to get course managers: %w", err)
+	}
+
+	accs, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.Account])
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to collect course managers: %w", err)
+	}
+
+	return accs, totalPages, nil
+}
+
+func (w *CoursesWrapper) RemoveManagers(c context.Context, crsId string, accIds []string) error {
+	if len(accIds) == 0 {
+		return nil
+	}
+
+	const query = `
+		WITH ids AS (
+			SELECT DISTINCT x::uuid AS id
+			FROM unnest($2::uuid[]) AS x
+		)
+		DELETE FROM courses_managers
+		WHERE course_id = $1 AND account_id = ANY (ids)
+	`
+
+	q := tx.Q(c, w.dbPool)
+	_, err := q.Exec(c, query, crsId, accIds)
+	if err != nil {
+		return fmt.Errorf("failed to remove course managers: %w", err)
 	}
 
 	return nil
@@ -403,6 +431,35 @@ func (w *CoursesWrapper) AreParticipants(c context.Context, crsId string, accIds
 
 	if !allMatch {
 		return fmt.Errorf("one or more accounts are not course participants")
+	}
+
+	return nil
+}
+
+func (w *CoursesWrapper) AreManagers(c context.Context, crsId string, accIds []string) error {
+	if len(accIds) == 0 {
+		return nil
+	}
+
+	q := tx.Q(c, w.dbPool)
+	const query = `
+	WITH ids AS (
+		SELECT DISTINCT x::uuid AS id
+		FROM unnest($1::uuid[]) AS x
+	)
+	SELECT COUNT(*) = (SELECT COUNT(*) FROM ids)
+	FROM courses_managers AS m
+	JOIN ids AS i ON m.account_id = i.id
+	WHERE course_id = $2
+	`
+
+	var allMatch bool
+	if err := q.QueryRow(c, query, accIds, crsId).Scan(&allMatch); err != nil {
+		return fmt.Errorf("failed to verify course managers: %w", err)
+	}
+
+	if !allMatch {
+		return fmt.Errorf("one or more accounts are not course managers")
 	}
 
 	return nil

@@ -61,7 +61,7 @@ def make_acc(admin_client: httpx.Client) -> Callable[[str], dict]:
 
 @pytest.fixture
 def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
-    def _create_crs(title: str = None, description: str = None, keywords: list = None, starts_at: str = None, ends_at: str = None, managers: list = None) -> dict:
+    def _create_crs(title: str = None, description: str = None, keywords: list = None, starts_at: str = None, ends_at: str = None) -> dict:
         if title is None:
             title = randw()
 
@@ -74,9 +74,6 @@ def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
         if starts_at is None:
             starts_at = (datetime.now(tz=ZoneInfo("Asia/Singapore")) + timedelta(days=5)).isoformat()
 
-        if managers is None:
-            managers = [make_acc(role="course_manager")["id"], make_acc(role="course_manager")["id"]]
-
         crs = {
             "title": title,
             "description": description,
@@ -86,9 +83,6 @@ def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
 
         if ends_at != None:
             crs["ends_at"] = ends_at
-
-        if len(managers) != 0:
-            crs["course_managers"] = managers
 
         resp = admin_client.put("/api/v1/admin/course/add", json=crs)
         resp.raise_for_status()

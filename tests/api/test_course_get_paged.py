@@ -43,9 +43,6 @@ def test_course_get_paged_success(make_crs, make_client_with_acc, add_crs_part, 
         if crs["ends_at"] is not None:
             assert isinstance(crs["ends_at"], str) and datetime.fromisoformat(crs["ends_at"])
 
-        if crs["managers"] is not None:
-            assert isinstance(crs["managers"], list) and crs["managers"]
-
     assert isinstance(body["total_pages"], int) and body["total_pages"] and body["total_pages"] > 0 and body["total_pages"]
     assert isinstance(body["current_page"], int) and body["current_page"] and body["current_page"] > 0 and body["current_page"] <= body["total_pages"]
 

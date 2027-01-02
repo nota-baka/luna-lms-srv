@@ -30,8 +30,6 @@ def test_course_get_by_id_admin_success(admin_client: httpx.Client, make_crs):
         expected_ends_at = datetime.fromisoformat(crs["ends_at"])
         assert actual_ends_at == expected_ends_at
 
-    assert isinstance(body["course_managers"], list) and body["course_managers"] and body["course_managers"]  == crs["course_managers"]
-
 @pytest.mark.parametrize(
     "id,status", [
         ("bad_id", 403),

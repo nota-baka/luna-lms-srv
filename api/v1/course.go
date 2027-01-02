@@ -23,7 +23,6 @@ type RequestCourseAdd struct {
 	Keywords    []string   `json:"keywords" binding:"required"`
 	StartsAt    time.Time  `json:"starts_at" binding:"required"`
 	EndsAt      *time.Time `json:"ends_at"`
-	Managers    []string   `json:"course_managers"`
 }
 
 type ResponseCourseAdd struct {
@@ -46,13 +45,6 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 		return
 	}
 
-	// Check if all provided course managers exist
-	if err := w.dbw.Accounts().Exist(g.Request.Context(), body.Managers, entities.AccountRoleCourseManager); err != nil {
-		g.Error(fmt.Errorf("Not all provided accounts are managers or exist: %q", body.Managers))
-		g.AbortWithStatusJSON(http.StatusNotFound, RespErrNotAllManagers.Pretty())
-		return
-	}
-
 	crs := entities.Course{
 		Id:          uuid.NewV7().String(),
 		Title:       body.Title,
@@ -60,7 +52,6 @@ func (w *CourseWrapper) Add(g *gin.Context) {
 		Keywords:    body.Keywords,
 		StartsAt:    body.StartsAt,
 		EndsAt:      body.EndsAt,
-		Managers:    body.Managers,
 	}
 
 	if err := w.dbw.Courses().Add(g.Request.Context(), crs); err != nil {
@@ -78,7 +69,6 @@ type ResponseCourseGetById struct {
 	Keywords    []string   `json:"keywords"`
 	StartsAt    *time.Time `json:"starts_at"`
 	EndsAt      *time.Time `json:"ends_at"`
-	Managers    []string   `json:"course_managers"`
 }
 
 func (w *CourseWrapper) GetById(g *gin.Context) {
@@ -110,7 +100,6 @@ func (w *CourseWrapper) GetById(g *gin.Context) {
 		Keywords:    crs.Keywords,
 		StartsAt:    &crs.StartsAt,
 		EndsAt:      crs.EndsAt,
-		Managers:    crs.Managers,
 	})
 }
 

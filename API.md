@@ -158,7 +158,6 @@ student
     "keywords": array[string],
     "starts_at": string,
     "ends_at": string,                  // Optional
-    "course_managers": array[string]    // Optional
 }
 ---
 {
@@ -181,7 +180,6 @@ none
     "keywords": array[string],
     "starts_at": string,
     "ends_at": string,
-    "course_managers": array[string]
 }
 ---
 student+
@@ -204,7 +202,6 @@ none
         "keywords": array[string],
         "starts_at": string,
         "ends_at": string,
-        "course_managers": array[string]
     }],
     "current_page": int,
     "total_pages": int
@@ -226,7 +223,6 @@ Only courses that actor has access to are fetched (see get course details by ID)
     "keywords": array[string],          // Optional
     "starts_at": string,                // Optional
     "ends_at": string,                  // Optional
-    "course_maangers": array[string]    // Optional
 }
 ---
 none
@@ -288,6 +284,40 @@ student+
 
 ```
 /api/v1/admin/course/{id}/participants/remove DELETE
+---
+{
+    "accounts_ids": array[string]
+}
+---
+none
+---
+moderator+
+```
+
+- Get managers from course (paged)
+
+```
+/api/v1/admin/course/{id}/managers/get/paged?page_number={int}&page_size={int} GET
+---
+none
+---
+{
+    "accounts": [{
+        "id": string,
+        "name": string,
+        "email_address": string
+    }],
+    "current_page": int,
+    "total_pages": int
+}
+---
+student+
+```
+
+- Remove managers from course
+
+```
+/api/v1/admin/course/{id}/managers/remove DELETE
 ---
 {
     "accounts_ids": array[string]
