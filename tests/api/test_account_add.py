@@ -26,7 +26,7 @@ def test_account_add_success(admin_client: httpx.Client):
     ('administrator', randw(), f'{randw()}@example.com', randw(), 403),
     ('student', randw(), 'alice@example.com', randw(), 409),
 ], ids=['empty_role', 'empty_name', 'empty_email', 'empty_password', 'invalid_email', 'unauthorized_operation', 'already_taken_email'])
-def test_account_add_failure(admin_client: httpx.Client, role, name, email, password, status):
+def test_account_add_failure(admin_client: httpx.Client, role: str, name: str, email: str, password: str, status: int):
     acc = {
         'role': role,
         'name': name,
