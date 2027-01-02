@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from tests.conftest import admin_client
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -227,3 +227,5 @@ def randw(len: int = 8) -> str:
 
 def rel_isotime(days: int = 5) -> str:
     return (datetime.now(tz=ZoneInfo('Asia/Singapore')) + timedelta(days=days)).isoformat()
+
+ZERO_TIME: str = datetime(1, 1, 1, tzinfo=timezone.utc).isoformat()
