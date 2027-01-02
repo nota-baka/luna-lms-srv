@@ -37,7 +37,7 @@ func (w *AccountsWrapper) GetById(c context.Context, id string) (entities.Accoun
 	const query = `
 		SELECT id, role, name, email_address, password_hash
 		FROM accounts
-		WHERE id = $1
+		WHERE id = $1 AND NOT is_deleted
 	`
 
 	rows, err := q.Query(c, query, id)
@@ -60,7 +60,7 @@ func (w *AccountsWrapper) GetByDeviceId(c context.Context, id string) (entities.
 		SELECT a.id, a.role, a.name, a.email_address, a.password_hash
 		FROM accounts AS a
 		JOIN devices AS d ON a.id = d.account_id
-		WHERE d.id = $1
+		WHERE d.id = $1 AND NOT a.is_deleted
 	`
 
 	rows, err := q.Query(c, query, id)
@@ -81,7 +81,7 @@ func (w *AccountsWrapper) GetByEmail(c context.Context, email string) (entities.
 	const query = `
 		SELECT id, role, name, email_address, password_hash
 		FROM accounts
-		WHERE email_address = $1
+		WHERE email_address = $1 AND NOT is_deleted
 	`
 
 	rows, err := q.Query(c, query, email)
