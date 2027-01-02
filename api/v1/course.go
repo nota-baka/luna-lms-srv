@@ -142,14 +142,14 @@ func (w *CourseWrapper) GetPaged(g *gin.Context) {
 	})
 }
 
-type RequestCourseAddStudents struct {
+type RequestCourseAddParticipants struct {
 	AccountsIds []string `json:"accounts_ids" binding:"required"`
 }
 
 func (w *CourseWrapper) AddParticipants(g *gin.Context) {
 	crsId := g.Param("id")
 
-	var body RequestCourseAddStudents
+	var body RequestCourseAddParticipants
 	if err := g.ShouldBindJSON(&body); err != nil {
 		g.Error(fmt.Errorf("failed to bind json: %w", err))
 		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
