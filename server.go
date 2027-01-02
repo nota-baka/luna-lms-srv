@@ -157,6 +157,9 @@ func prepareServer(c *config.ServerConfig, apiw api.API, dbw db.DB) *http.Server
 				// /api/v1/admin/course
 				crs := admin.Group("/course")
 				crs.PUT("/add", apiw.Course().Add)
+				crs.PATCH("/:id/modify", apiw.Course().Modify)
+				crs.DELETE("/:id/remove", apiw.Course().Remove)
+				crs.POST("/:id/restore", apiw.Course().Restore)
 
 				// /api/v1/admin/course/:id/participants
 				part := crs.Group("/:id/participants")

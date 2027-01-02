@@ -59,10 +59,18 @@ func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page 
 	queryCount := "SELECT COUNT(*) AS total_count"
 	switch acc.Role {
 	case entities.AccountRoleStudent:
-		queryCount = fmt.Sprintf("%s FROM courses_participants WHERE account_id = $1", queryCount)
+		queryCount = fmt.Sprintf(`
+		%s
+		FROM courses_participants AS p
+		JOIN courses AS c ON p.course_id = c.id
+		WHERE p.account_id = $1 AND NOT c.is_deleted`, queryCount)
 		countArgs = append(countArgs, acc.Id)
 	case entities.AccountRoleCourseManager:
-		queryCount = fmt.Sprintf("%s FROM courses_managers WHERE account_id = $1", queryCount)
+		queryCount = fmt.Sprintf(`
+			%s
+			FROM courses_managers AS m
+			JOIN courses AS c ON m.course_id = c.id
+			WHERE account_id = $1 AND NOT c.is_deleted`, queryCount)
 	default:
 		queryCount = fmt.Sprintf("%s FROM courses", queryCount)
 	}
@@ -104,13 +112,13 @@ func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page 
 	case entities.AccountRoleStudent:
 		query = fmt.Sprintf(query,
 			`JOIN courses_participants AS p ON c.id = p.course_id
-			WHERE p.account_id = $3`,
+			WHERE p.account_id = $3 AND NOT c.is_deleted`,
 		)
 		args = append(args, acc.Id)
 	case entities.AccountRoleCourseManager:
 		query = fmt.Sprintf(query,
 			`JOIN courses_managers AS m ON c.id = m.course_id
-			WHERE m.account_id = $3`,
+			WHERE m.account_id = $3 AND NOT c.is_deleted`,
 		)
 		args = append(args, acc.Id)
 	default:
@@ -155,6 +163,9 @@ func (w *CoursesWrapper) Modify(c context.Context, crs entities.Course, flags en
 		addClause("starts_at", crs.StartsAt)
 	}
 	if !flags.EndsAt {
+		if crs.EndsAt.IsZero() {
+			crs.EndsAt = nil
+		}
 		addClause("ends_at", crs.EndsAt)
 	}
 
@@ -180,8 +191,8 @@ func (w *CoursesWrapper) Remove(c context.Context, id string) error {
 	q := tx.Q(c, w.dbPool)
 
 	const query = `
-		DELETE
-		FROM courses
+		UPDATE courses
+		SET is_deleted = true
 		WHERE id = $1
 	`
 
@@ -190,6 +201,22 @@ func (w *CoursesWrapper) Remove(c context.Context, id string) error {
 		return fmt.Errorf("failed to remove course: %w", err)
 	}
 
+	return nil
+}
+
+func (w *CoursesWrapper) Restore(c context.Context, id string) error {
+	q := tx.Q(c, w.dbPool)
+
+	const query = `
+		UPDATE courses
+		SET is_deleted = false
+		WHERE id = $1
+	`
+
+	_, err := q.Exec(c, query, id)
+	if err != nil {
+		return fmt.Errorf("failed to restore course: %w", err)
+	}
 	return nil
 }
 

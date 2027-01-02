@@ -140,6 +140,116 @@ func (w *CourseWrapper) GetPaged(g *gin.Context) {
 	})
 }
 
+type RequestCourseModify struct {
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	Keywords    []string   `json:"keywords"`
+	StartsAt    *time.Time `json:"starts_at"`
+	EndsAt      *time.Time `json:"ends_at"`
+}
+
+func (w *CourseWrapper) Modify(g *gin.Context) {
+	targetId := g.Param("id")
+
+	var body RequestCourseModify
+	if err := g.ShouldBindJSON(&body); err != nil {
+		g.Error(fmt.Errorf("failed to bind json: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
+		return
+	}
+
+	targetCrs, err := w.dbw.Courses().GetById(g.Request.Context(), targetId)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get course by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	// Check if new start date makes sense
+	if body.StartsAt != nil &&
+		(body.StartsAt.Before(time.Now()) ||
+			(body.EndsAt != nil && !body.EndsAt.IsZero() && body.EndsAt.Before(body.StartsAt.Add(time.Minute*5))) ||
+			(targetCrs.EndsAt != nil && body.StartsAt.After(targetCrs.EndsAt.Add(time.Minute*-5)))) {
+		g.Error(fmt.Errorf("invalid time range: proposed is %q - %q, existing is %q - %q", body.StartsAt, body.EndsAt, targetCrs.StartsAt, targetCrs.EndsAt))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidTimeRange.Pretty())
+		return
+	}
+
+	// Check if new end date makes sense
+	if body.EndsAt != nil && !body.EndsAt.IsZero() && body.EndsAt.Before(targetCrs.StartsAt.Add(time.Minute*5)) {
+		g.Error(fmt.Errorf("invalid time range: proposed is %q - %q, existing is %q - %q", body.StartsAt, body.EndsAt, targetCrs.StartsAt, targetCrs.EndsAt))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidTimeRange.Pretty())
+		return
+	}
+
+	// TODO: Add checks for tasks
+
+	crs := entities.Course{
+		Id:          targetId,
+		Title:       body.Title,
+		Description: body.Description,
+		Keywords:    body.Keywords,
+		EndsAt:      body.EndsAt,
+	}
+	if body.StartsAt != nil {
+		crs.StartsAt = *body.StartsAt
+	}
+	flags := entities.CourseFlag{
+		Title:       body.Title == "",
+		Description: body.Description == "",
+		Keywords:    body.Keywords == nil,
+		StartsAt:    body.StartsAt == nil,
+		EndsAt:      body.EndsAt == nil,
+	}
+
+	err = w.dbw.Courses().Modify(g.Request.Context(), crs, flags)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to modify course: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}
+
+func (w *CourseWrapper) Remove(g *gin.Context) {
+	targetId := g.Param("id")
+
+	_, err := w.dbw.Courses().GetById(g.Request.Context(), targetId)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get course by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	if err := w.dbw.Courses().Remove(g.Request.Context(), targetId); err != nil {
+		g.Error(fmt.Errorf("failed to remove course by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}
+
+func (w *CourseWrapper) Restore(g *gin.Context) {
+	targetId := g.Param("id")
+
+	_, err := w.dbw.Courses().GetById(g.Request.Context(), targetId)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get course by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	if err := w.dbw.Courses().Restore(g.Request.Context(), targetId); err != nil {
+		g.Error(fmt.Errorf("failed to restore course by id: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}
+
 type RequestCourseAddParticipants struct {
 	AccountsIds []string `json:"accounts_ids" binding:"required"`
 }

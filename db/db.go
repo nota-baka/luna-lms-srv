@@ -48,6 +48,7 @@ type Courses interface {
 	GetPaged(c context.Context, acc entities.Account, page int, pageSize int) ([]entities.Course, int, error)
 	Modify(c context.Context, crs entities.Course, flags entities.CourseFlag) error
 	Remove(c context.Context, id string) error
+	Restore(c context.Context, id string) error
 
 	AddParticipants(c context.Context, crsId string, accIds []string) error
 	GetParticipantsPaged(c context.Context, crsId string, page int, pageSize int) ([]entities.Account, int, error)
