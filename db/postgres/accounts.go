@@ -37,7 +37,7 @@ func (w *AccountsWrapper) GetById(c context.Context, id string) (entities.Accoun
 	const query = `
 		SELECT id, role, name, email_address, password_hash
 		FROM accounts
-		WHERE id = $1 AND NOT is_deleted
+		WHERE id = $1
 	`
 
 	rows, err := q.Query(c, query, id)
