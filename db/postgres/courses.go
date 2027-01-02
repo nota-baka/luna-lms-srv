@@ -265,12 +265,9 @@ func (w *CoursesWrapper) RemoveParticipants(c context.Context, crsId string, acc
 	}
 
 	const query = `
-		WITH ids AS (
-			SELECT DISTINCT x::uuid AS id
-			FROM unnest($2::uuid[]) AS x
-		)
 		DELETE FROM courses_participants
-		WHERE course_id = $1 AND account_id = ANY (ids)
+		WHERE course_id = $1
+		AND account_id = ANY ($2::uuid[])
 	`
 
 	q := tx.Q(c, w.dbPool)
@@ -354,12 +351,9 @@ func (w *CoursesWrapper) RemoveManagers(c context.Context, crsId string, accIds 
 	}
 
 	const query = `
-		WITH ids AS (
-			SELECT DISTINCT x::uuid AS id
-			FROM unnest($2::uuid[]) AS x
-		)
 		DELETE FROM courses_managers
-		WHERE course_id = $1 AND account_id = ANY (ids)
+		WHERE course_id = $1
+		AND account_id = ANY ($2::uuid[])
 	`
 
 	q := tx.Q(c, w.dbPool)
