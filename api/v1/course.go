@@ -118,11 +118,9 @@ func (w *CourseWrapper) GetPaged(g *gin.Context) {
 	}
 
 	// Validation of query params is handled in middleware
-	pnStr := g.DefaultQuery("page_number", "1")
-	pageNumber, _ := strconv.Atoi(pnStr)
+	pageNumber, _ := strconv.Atoi(g.DefaultQuery("page_number", "1"))
 
-	pgStr := g.DefaultQuery("page_limit", "100")
-	pageLimit, _ := strconv.Atoi(pgStr)
+	pageLimit, _ := strconv.Atoi(g.DefaultQuery("page_limit", "100"))
 
 	crss, totalPages, err := w.dbw.Courses().GetPaged(g.Request.Context(), acc, pageNumber, pageLimit)
 	if err != nil {
@@ -199,15 +197,11 @@ func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
 		}
 	}
 
-	// TODO: remove pnStr
 	// Validation of query params is handled in middleware
-	pnStr := g.DefaultQuery("page_number", "1")
-	pageNumber, _ := strconv.Atoi(pnStr)
+	pageNumber, _ := strconv.Atoi(g.DefaultQuery("page_number", "1"))
 
-	// TODO: remove pnStr
 	// Validation of query params is handled in middleware
-	pgStr := g.DefaultQuery("page_limit", "100")
-	pageLimit, _ := strconv.Atoi(pgStr)
+	pageLimit, _ := strconv.Atoi(g.DefaultQuery("page_limit", "100"))
 
 	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
 		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))
@@ -335,15 +329,11 @@ func (w *CourseWrapper) GetManagersPaged(g *gin.Context) {
 		}
 	}
 
-	// TODO: remove pnStr
 	// Validation of query params is handled in middleware
-	pnStr := g.DefaultQuery("page_number", "1")
-	pageNumber, _ := strconv.Atoi(pnStr)
+	pageNumber, _ := strconv.Atoi(g.DefaultQuery("page_number", "1"))
 
-	// TODO: remove pnStr
 	// Validation of query params is handled in middleware
-	pgStr := g.DefaultQuery("page_limit", "100")
-	pageLimit, _ := strconv.Atoi(pgStr)
+	pageLimit, _ := strconv.Atoi(g.DefaultQuery("page_limit", "100"))
 
 	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
 		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))
