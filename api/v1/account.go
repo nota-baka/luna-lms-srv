@@ -170,7 +170,7 @@ func (w *AccountWrapper) Modify(g *gin.Context) {
 	targetId := g.Param("id")
 
 	var body RequestAccountModify
-	if err := g.ShouldBindBodyWithJSON(&body); err != nil {
+	if err := g.ShouldBindJSON(&body); err != nil {
 		g.Error(fmt.Errorf("failed to bind json: %w", err))
 		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
 		return
