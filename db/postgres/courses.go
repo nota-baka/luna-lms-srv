@@ -52,7 +52,7 @@ func (w *CoursesWrapper) GetById(c context.Context, id string) (entities.Course,
 	return crs, nil
 }
 
-func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page int, pageSize int) ([]entities.Course, int, error) {
+func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page int, pageSize int) ([]entities.CourseSafe, int, error) {
 	q := tx.Q(c, w.dbPool)
 
 	var countArgs []any
@@ -99,7 +99,8 @@ func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page 
 			c.description,
 			c.keywords,
 			c.starts_at,
-			c.ends_at
+			c.ends_at,
+			c.is_deleted
 		FROM courses AS c
 		%s
 		LIMIT $1 OFFSET $2
@@ -130,7 +131,7 @@ func (w *CoursesWrapper) GetPaged(c context.Context, acc entities.Account, page 
 		return nil, 0, fmt.Errorf("failed to get courses: %w", err)
 	}
 
-	crss, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.Course])
+	crss, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[entities.CourseSafe])
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to collect courses: %w", err)
 	}

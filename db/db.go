@@ -45,7 +45,7 @@ type Devices interface {
 type Courses interface {
 	Add(c context.Context, crs entities.Course) error
 	GetById(c context.Context, id string) (entities.Course, error)
-	GetPaged(c context.Context, acc entities.Account, page int, pageSize int) ([]entities.Course, int, error)
+	GetPaged(c context.Context, acc entities.Account, page int, pageSize int) ([]entities.CourseSafe, int, error)
 	Modify(c context.Context, crs entities.Course, flags entities.CourseFlag) error
 	Remove(c context.Context, id string) error
 	Restore(c context.Context, id string) error

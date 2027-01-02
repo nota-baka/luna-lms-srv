@@ -104,9 +104,9 @@ func (w *CourseWrapper) GetById(g *gin.Context) {
 }
 
 type ResponseCourseGetPaged struct {
-	Courses     []entities.Course `json:"courses"`
-	CurrentPage int               `json:"current_page"`
-	TotalPages  int               `json:"total_pages"`
+	Courses     []entities.CourseSafe `json:"courses"`
+	CurrentPage int                   `json:"current_page"`
+	TotalPages  int                   `json:"total_pages"`
 }
 
 func (w *CourseWrapper) GetPaged(g *gin.Context) {
