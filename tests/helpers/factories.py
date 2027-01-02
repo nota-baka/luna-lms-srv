@@ -124,6 +124,37 @@ def popul_parts(make_acc, add_crs_part) -> Callable[[str, int], list[dict]]:
     return _popul_parts
 
 @pytest.fixture
+def add_crs_mans(admin_client: httpx.Client) -> Callable[[str, list[str]], None]:
+    def _add_crs_mans(crs_id: str, mans_ids: list[str]) -> None:
+        json = {
+            "accounts_ids": mans_ids
+        }
+        resp = admin_client.put(f"/api/v1/admin/course/{crs_id}/managers/add", json=json)
+        resp.raise_for_status()
+
+    return _add_crs_mans
+
+@pytest.fixture
+def popul_mans(make_acc, add_crs_mans) -> Callable[[str, int], list[dict]]:
+    def _popul_mans(crs_id: str, mans_num: int = 10) -> list[dict]:
+        accs: list[dict] = []
+        accs_ids: list[str] = []
+
+        for i in range(mans_num):
+            acc: dict = make_acc(role="course_manager")
+            del acc["password"]
+            del acc["role"]
+
+            accs.append(acc)
+            accs_ids.append(acc["id"])
+
+        add_crs_mans(crs_id, accs_ids)
+
+        return accs
+
+    return _popul_mans
+
+@pytest.fixture
 def make_client_with_acc(
     base_url: str,
     make_acc,
