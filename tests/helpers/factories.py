@@ -6,8 +6,6 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
-# TODO: Cleanup types
-
 @pytest.fixture
 def rand_acc(admin_client: httpx.Client, role: str = "student") -> dict:
     acc = {
@@ -37,7 +35,7 @@ def rand_cookies(base_url: str, rand_acc: dict, timeout: float = 10.0) -> httpx.
         yield httpx.Cookies(login_client.cookies)
 
 @pytest.fixture
-def rand_client(base_url: str, rand_cookies: httpx.Cookies, timeout: float = 10.0):
+def rand_client(base_url: str, rand_cookies: httpx.Cookies, timeout: float = 10.0) -> httpx.Client:
     with httpx.Client(base_url=base_url, cookies=rand_cookies, timeout=timeout,) as client:
         yield client
 
@@ -60,8 +58,8 @@ def make_acc(admin_client: httpx.Client) -> Callable[[str], dict]:
     return _create_acc
 
 @pytest.fixture
-def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
-    def _create_crs(title: str = None, description: str = None, keywords: list = None, starts_at: str = None, ends_at: str = None) -> dict:
+def make_crs(admin_client: httpx.Client) -> Callable[[str, str, list[str], str, str], dict]:
+    def _create_crs(title: str = None, description: str = None, keywords: list[str] = None, starts_at: str = None, ends_at: str = None) -> dict:
         if title is None:
             title = randw()
 
@@ -95,7 +93,7 @@ def make_crs(admin_client: httpx.Client, make_acc) -> Callable[[str], dict]:
     return _create_crs
 
 @pytest.fixture
-def add_crs_part(admin_client: httpx.Client) -> Callable:
+def add_crs_part(admin_client: httpx.Client) -> Callable[[str, list[str]], None]:
     def _add_crs_part(crs_id: str, parts_ids: list[str]) -> None:
         json = {
             "accounts_ids": parts_ids
@@ -106,7 +104,7 @@ def add_crs_part(admin_client: httpx.Client) -> Callable:
     return _add_crs_part
 
 @pytest.fixture
-def popul_parts(make_acc, add_crs_part) -> Callable[list[dict]]:
+def popul_parts(make_acc, add_crs_part) -> Callable[[str, int], list[dict]]:
     def _popul_parts(crs_id: str, parts_num: int = 10) -> list[dict]:
         accs: list[dict] = []
         accs_ids: list[str] = []
@@ -159,7 +157,7 @@ def make_client_with_acc(
             client.close()
 
 @pytest.fixture
-def make_task(admin_client: httpx.Client) -> Callable[[str,str,bool,str,str,int], dict]:
+def make_task(admin_client: httpx.Client) -> Callable[[str, str, bool, str, str, int], dict]:
     def _make_task(crs_id: str, title: str = None, visible: bool = False, starts_at: str = None, ends_at: str = None, max_session_time: int = None) -> dict:
         task: dict = {}
         task["title"] = title if title is not None else randw()
@@ -181,7 +179,7 @@ def make_task(admin_client: httpx.Client) -> Callable[[str,str,bool,str,str,int]
     return _make_task
 
 @pytest.fixture
-def popul_tasks(make_task) -> Callable[[str,int,bool], list[dict]]:
+def popul_tasks(make_task) -> Callable[[str, int, bool], list[dict]]:
     def _popul_tasks(crs_id: str, tasks_num: int = 10, visible: bool = False) -> list[dict]:
         tasks: list[dict] = []
 
@@ -193,7 +191,7 @@ def popul_tasks(make_task) -> Callable[[str,int,bool], list[dict]]:
 
     return _popul_tasks
 
-def randw(len: int = 8):
+def randw(len: int = 8) -> str:
     return uuid4().hex[:len]
 
 def rel_isotime(days: int = 5) -> str:
