@@ -30,8 +30,8 @@ type ResponseTaskAdd struct {
 }
 
 func (w *TasksWrapper) Add(g *gin.Context) {
-	// actorId, _ := g.Request.Context().Value("account_id").(string)
-	// actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
+	actorId, _ := g.Request.Context().Value("account_id").(string)
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
 
 	crsId := g.Param("id")
 
@@ -51,14 +51,13 @@ func (w *TasksWrapper) Add(g *gin.Context) {
 	}
 
 	// Check if actor is allowed to modify course. Administrators and moderators skip status check
-	// TODO: FIX IMPORTANT CHECK
-	// if !authenticateRole(actorRole, entities.AccountRoleUndefined, entities.AccountRoleModerator) {
-	// 	if !slices.Contains(crs.Managers, actorId) { // Actor is not the course manager
-	// 		g.Error(fmt.Errorf("failed to authorise account %q: %w", actorId, err))
-	// 		g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
-	// 		return
-	// 	}
-	// }
+	if actorRole.Compare(entities.AccountRoleModerator) > 0 {
+		if w.dbw.Courses().AreManagers(g.Request.Context(), crsId, []string{actorId}) != nil { // Actor is not the course manager
+			g.Error(fmt.Errorf("failed to authorise account %q: %w", actorId, err))
+			g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
+			return
+		}
+	}
 
 	var body RequestTaskAdd
 	if err := g.ShouldBindJSON(&body); err != nil {
