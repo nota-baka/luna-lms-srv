@@ -36,7 +36,10 @@ type Course interface {
 	// Restore(g *gin.Context)
 	AddParticipants(g *gin.Context)
 	GetParticipantsPaged(g *gin.Context)
-	// RemoveParticipants(g *gin.Context)
+	RemoveParticipants(g *gin.Context)
+	AddManagers(g *gin.Context)
+	GetManagersPaged(g *gin.Context)
+	RemoveManagers(g *gin.Context)
 }
 
 type Task interface {

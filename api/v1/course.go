@@ -199,10 +199,12 @@ func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
 		}
 	}
 
+	// TODO: remove pnStr
 	// Validation of query params is handled in middleware
 	pnStr := g.DefaultQuery("page_number", "1")
 	pageNumber, _ := strconv.Atoi(pnStr)
 
+	// TODO: remove pnStr
 	// Validation of query params is handled in middleware
 	pgStr := g.DefaultQuery("page_limit", "100")
 	pageLimit, _ := strconv.Atoi(pgStr)
@@ -239,4 +241,171 @@ func (w *CourseWrapper) GetParticipantsPaged(g *gin.Context) {
 		CurrentPage: pageNumber,
 		TotalPages:  totalPages,
 	})
+}
+
+type RequestCourseRemoveStudents struct {
+	AccountsIds []string `json:"accounts_ids" binding:"required"`
+}
+
+func (w *CourseWrapper) RemoveParticipants(g *gin.Context) {
+	crsId := g.Param("id")
+
+	var body RequestCourseRemoveStudents
+	if err := g.ShouldBindJSON(&body); err != nil {
+		g.Error(fmt.Errorf("failed to bind json: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
+		return
+	}
+
+	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
+		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	if err := w.dbw.Courses().AreParticipants(g.Request.Context(), crsId, body.AccountsIds); err != nil {
+		g.Error(fmt.Errorf("failed to verify course participants: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrNotAllParticipants.Pretty())
+		return
+	}
+
+	if err := w.dbw.Courses().RemoveParticipants(g.Request.Context(), crsId, body.AccountsIds); err != nil {
+		g.Error(fmt.Errorf("failed to remove participants from course %q: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}
+
+type RequestCourseAddManagers struct {
+	AccountsIds []string `json:"accounts_ids" binding:"required"`
+}
+
+func (w *CourseWrapper) AddManagers(g *gin.Context) {
+	crsId := g.Param("id")
+
+	var body RequestCourseAddManagers
+	if err := g.ShouldBindJSON(&body); err != nil {
+		g.Error(fmt.Errorf("failed to bind json: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
+		return
+	}
+
+	if err := w.dbw.Accounts().Exist(g.Request.Context(), body.AccountsIds, entities.AccountRoleCourseManager); err != nil {
+		g.Error(fmt.Errorf("failed to verify accounts existence and manager role: %w", err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrAccountNotFound.Pretty())
+		return
+	}
+
+	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
+		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	if err := w.dbw.Courses().AddManagers(g.Request.Context(), crsId, body.AccountsIds); err != nil {
+		g.Error(fmt.Errorf("failed to add participants to course %q: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
+}
+
+type ResponseCourseManagersGetPaged struct {
+	Accounts    []entities.AccountInfo `json:"accounts"`
+	CurrentPage int                    `json:"current_page"`
+	TotalPages  int                    `json:"total_pages"`
+}
+
+func (w *CourseWrapper) GetManagersPaged(g *gin.Context) {
+	actorId, _ := g.Request.Context().Value("account_id").(string)
+	actorRole, _ := g.Request.Context().Value("account_role").(entities.AccountRole)
+
+	crsId := g.Param("id")
+
+	// Check if actor is allowed to get course details. Administrators and moderators skip status check
+	if actorRole.Compare(entities.AccountRoleModerator) > 0 {
+		_, err := w.dbw.Courses().AccountStatus(g.Request.Context(), crsId, actorId)
+		if err != nil { // Actor is neither course participant nor manager
+			g.Error(fmt.Errorf("failed to authorise account %q: %w", actorId, err))
+			g.AbortWithStatusJSON(http.StatusForbidden, RespErrUnauthorisedOperation.Pretty())
+			return
+		}
+	}
+
+	// TODO: remove pnStr
+	// Validation of query params is handled in middleware
+	pnStr := g.DefaultQuery("page_number", "1")
+	pageNumber, _ := strconv.Atoi(pnStr)
+
+	// TODO: remove pnStr
+	// Validation of query params is handled in middleware
+	pgStr := g.DefaultQuery("page_limit", "100")
+	pageLimit, _ := strconv.Atoi(pgStr)
+
+	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
+		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	accs, totalPages, err := w.dbw.Courses().GetManagersPaged(g.Request.Context(), crsId, pageNumber, pageLimit)
+	if err != nil {
+		g.Error(fmt.Errorf("failed to get course managers: %w", err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	if pageNumber > totalPages {
+		pageNumber = totalPages
+	}
+
+	accsInfo := make([]entities.AccountInfo, 0, len(accs))
+
+	for _, a := range accs {
+		accsInfo = append(accsInfo, entities.AccountInfo{
+			Id:    a.Id,
+			Name:  a.Name,
+			Email: a.Email,
+		})
+	}
+
+	g.JSON(http.StatusOK, ResponseCourseManagersGetPaged{
+		Accounts:    accsInfo,
+		CurrentPage: pageNumber,
+		TotalPages:  totalPages,
+	})
+}
+
+func (w *CourseWrapper) RemoveManagers(g *gin.Context) {
+	crsId := g.Param("id")
+
+	var body RequestCourseRemoveStudents
+	if err := g.ShouldBindJSON(&body); err != nil {
+		g.Error(fmt.Errorf("failed to bind json: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrInvalidJSON.Pretty())
+		return
+	}
+
+	if _, err := w.dbw.Courses().GetById(g.Request.Context(), crsId); err != nil {
+		g.Error(fmt.Errorf("failed to verify course %q existence: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusNotFound, RespErrCourseNotFound.Pretty())
+		return
+	}
+
+	if err := w.dbw.Courses().AreManagers(g.Request.Context(), crsId, body.AccountsIds); err != nil {
+		g.Error(fmt.Errorf("failed to verify course managers: %w", err))
+		g.AbortWithStatusJSON(http.StatusBadRequest, RespErrNotAllManagers.Pretty())
+		return
+	}
+
+	if err := w.dbw.Courses().RemoveManagers(g.Request.Context(), crsId, body.AccountsIds); err != nil {
+		g.Error(fmt.Errorf("failed to remove managers from course %q: %w", crsId, err))
+		g.AbortWithStatusJSON(http.StatusInternalServerError, RespErrInternalFailure.Pretty())
+		return
+	}
+
+	g.Status(http.StatusNoContent)
 }
